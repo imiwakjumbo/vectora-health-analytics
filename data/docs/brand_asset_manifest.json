@@ -1,0 +1,100 @@
+{
+  "project": "VECTORA",
+  "assets": [
+    {
+      "role": "square",
+      "original_file": "frontend/public/brand/originals/Vectora_logo-1;1.png",
+      "sha256": "098010fe1c5b037896737ed16042e035348d2eb8ca2743e1d9eb934128b51ef2",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGB",
+      "aspect_ratio": 1.0
+    },
+    {
+      "role": "banner",
+      "original_file": "frontend/public/brand/originals/Vectora_banner-16;9.png",
+      "sha256": "764509f53a573463c31ece0bd8601f8d621cd686e7489ab4de5d24ebd3991634",
+      "dimensions": [
+        2172,
+        724
+      ],
+      "mode": "RGB",
+      "aspect_ratio": 3.0
+    },
+    {
+      "role": "transparent",
+      "original_file": "frontend/public/brand/originals/transparent_background_logo_the_same_vectoratm.png",
+      "sha256": "0200a12e8adcb177d81390626e4783c3980e4da7522498ec2f6f21e5ebb46551",
+      "dimensions": [
+        2172,
+        724
+      ],
+      "mode": "RGBA",
+      "aspect_ratio": 3.0
+    }
+  ],
+  "derivatives": [
+    {
+      "from_role": "square",
+      "file": "frontend/public/brand/vectora-square-512.png",
+      "dimensions": [
+        512,
+        512
+      ],
+      "operation": "aspect-preserving LANCZOS resize; no crop/recolor",
+      "sha256": "caa1124f7b872ff994eb61032f789029936d0f9d7116798dc1560824268ab66f"
+    },
+    {
+      "from_role": "square",
+      "file": "frontend/public/brand/vectora-square-192.png",
+      "dimensions": [
+        192,
+        192
+      ],
+      "operation": "aspect-preserving LANCZOS resize; no crop/recolor",
+      "sha256": "db3190e47eed7b40ca95d1d0df2ff295af624f5e8f3e49ba8b71c616ef1fd545"
+    },
+    {
+      "from_role": "square",
+      "file": "frontend/public/brand/vectora-square-180.png",
+      "dimensions": [
+        180,
+        180
+      ],
+      "operation": "aspect-preserving LANCZOS resize; no crop/recolor",
+      "sha256": "bd58ca6c025763b65d56e18bc8d0041287c33c12bbc3a205a140de57a7c32406"
+    },
+    {
+      "from_role": "square",
+      "file": "frontend/public/brand/vectora-square-32.png",
+      "dimensions": [
+        32,
+        32
+      ],
+      "operation": "aspect-preserving LANCZOS resize; no crop/recolor",
+      "sha256": "6463f89cab3f710cf7b6f42a1141166c4e0e66bb4354311b383a4dc1d45bd45f"
+    },
+    {
+      "from_role": "banner",
+      "file": "frontend/public/brand/vectora-banner-1600.png",
+      "dimensions": [
+        1600,
+        533
+      ],
+      "operation": "aspect-preserving LANCZOS resize; no crop/recolor",
+      "sha256": "1753faac02defd605dce067282cedf56453d46ceb6e24a4aa503244949c194b7"
+    },
+    {
+      "from_role": "transparent",
+      "file": "frontend/public/brand/vectora-wordmark-900.png",
+      "dimensions": [
+        900,
+        300
+      ],
+      "operation": "aspect-preserving LANCZOS resize; no crop/recolor",
+      "sha256": "6c0c929c093d61e2f73f979120bab8237deaee58d487663562cc7b9dd0e73081"
+    }
+  ]
+}

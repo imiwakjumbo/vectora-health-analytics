@@ -1,0 +1,35 @@
+# --- keep secrets and local config out of git ---
+.env
+.env.*
+!.env.example
+backend/.env
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+# data: raw snapshots are large and are never committed (see docs/data-sources.md)
+data/raw/
+data/exports/
+backend/data/
+# frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+frontend/axe-results/
+playwright/.cache/
+# os / editor
+.DS_Store
+*.log
+.vscode/
+.idea/
+tmp/
