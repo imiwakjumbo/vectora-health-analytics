@@ -125,6 +125,22 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_analyze(args: argparse.Namespace) -> int:
+    """Offline batch analytics: recompute coverage, evaluate every annual series for forecast
+    eligibility/backtests and persist the results (served read-only by the API)."""
+    import json as _json
+
+    from vectora.ingestion.coverage import compute_coverage
+    from vectora.services import batch
+
+    factory = get_session_factory()
+    with factory() as session, session.begin():
+        compute_coverage(session, None)
+        summary = batch.run_all_forecasts(session, args.indicators or None)
+    print(_json.dumps(summary, indent=2, default=str))
+    return 0
+
+
 def cmd_openapi(args: argparse.Namespace) -> int:
     from vectora.api.app import create_app
 
@@ -153,6 +169,9 @@ def main(argv: list[str] | None = None) -> int:
     p_ing.set_defaults(func=cmd_ingest)
     p_st = sub.add_parser("status", help="data status summary")
     p_st.set_defaults(func=cmd_status)
+    p_an = sub.add_parser("analyze", help="recompute coverage and forecast evaluations")
+    p_an.add_argument("indicators", nargs="*", help="indicator ids (default: all UK local indicators)")
+    p_an.set_defaults(func=cmd_analyze)
     p_oa = sub.add_parser("openapi", help="export OpenAPI schema")
     p_oa.add_argument("out")
     p_oa.set_defaults(func=cmd_openapi)
