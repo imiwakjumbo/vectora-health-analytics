@@ -5,6 +5,7 @@
     python -m vectora.cli status             # summary of sources, runs, observations
     python -m vectora.cli analyze            # persist analysis + forecast runs
     python -m vectora.cli openapi out.json   # export the OpenAPI schema
+    python -m vectora.cli manifest out.json  # release manifest (code, lockfile and dataset hashes)
 
 Environment (see .env.example): VECTORA_DATABASE_URL, VECTORA_MIGRATION_DATABASE_URL,
 VECTORA_RAW_DATA_DIR. No secrets are ever read from code or arguments.
@@ -183,6 +184,80 @@ def cmd_openapi(args: argparse.Namespace) -> int:
     return 0
 
 
+def release_manifest() -> dict[str, object]:
+    """Everything needed to audit a release against the published code and the data it holds:
+    code version, hashes of the committed contract and lockfiles, the brand asset hashes and, per
+    source, the latest ingestion run with its content hash and raw capture hashes."""
+    import hashlib
+    import platform
+
+    from vectora.analytics.methods import METHOD_VERSIONS
+
+    repo = Path(__file__).resolve().parents[3]
+
+    def sha256_file(rel: str) -> str | None:
+        path = repo / rel
+        return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+    brand_path = repo / "data" / "docs" / "brand_asset_manifest.json"
+    brand = json.loads(brand_path.read_text()) if brand_path.is_file() else {}
+    sources: dict[str, object] = {}
+    with get_session_factory()() as session:
+        for s in session.execute(select(Source).order_by(Source.source_id)).scalars().all():
+            last = (
+                session.execute(
+                    select(IngestionRun)
+                    .where(IngestionRun.source_id == s.source_id)
+                    .order_by(IngestionRun.started_at.desc())
+                )
+                .scalars()
+                .first()
+            )
+            sources[s.source_id] = {
+                "adapter_version": s.adapter_version if s.adapter_version is not None else None,
+                "licence": s.license_code,
+                "last_run": {
+                    "status": last.status.value,
+                    "started_at": last.started_at.isoformat(),
+                    "records_loaded": last.records_loaded,
+                    "records_quarantined": last.records_quarantined,
+                    "content_sha256": (last.metrics_json or {}).get("content_sha256"),
+                    "raw_sha256": (last.metrics_json or {}).get("raw_sha256"),
+                }
+                if last
+                else None,
+            }
+    return {
+        "project": "VECTORA",
+        "code_version": __version__,
+        "python": platform.python_version(),
+        "method_versions": dict(METHOD_VERSIONS),
+        "commit_hashes": {
+            "openapi_schema": sha256_file("data/schemas/openapi.json"),
+            "backend_lock_full": sha256_file("backend/requirements.lock.txt"),
+            "backend_lock_production": sha256_file("backend/requirements.prod.lock.txt"),
+            "frontend_lock": sha256_file("frontend/package-lock.json"),
+            "brand_asset_manifest": sha256_file("data/docs/brand_asset_manifest.json"),
+        },
+        "brand_assets": [
+            {"role": a["role"], "file": Path(a["original_file"]).name, "sha256": a["sha256"]}
+            for a in brand.get("assets", [])
+        ],
+        "sources": sources,
+        "notice": (
+            "Research and portfolio use only. Not clinical advice; correlation is not causation. "
+            "Hashes identify bytes; they are not extracts and reveal no data values."
+        ),
+    }
+
+
+def cmd_manifest(args: argparse.Namespace) -> int:
+    manifest = release_manifest()
+    Path(args.out).write_text(json.dumps(manifest, indent=2, default=str) + "\n")
+    print(f"release manifest for code {manifest['code_version']} written to {args.out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="vectora", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -211,6 +286,9 @@ def main(argv: list[str] | None = None) -> int:
     p_oa = sub.add_parser("openapi", help="export OpenAPI schema")
     p_oa.add_argument("out")
     p_oa.set_defaults(func=cmd_openapi)
+    p_mf = sub.add_parser("manifest", help="write a release manifest (code, lockfile and dataset hashes)")
+    p_mf.add_argument("out")
+    p_mf.set_defaults(func=cmd_manifest)
     args = parser.parse_args(argv)
     if args.log_json is not None:
         os.environ["VECTORA_LOG_JSON"] = str(args.log_json).lower()

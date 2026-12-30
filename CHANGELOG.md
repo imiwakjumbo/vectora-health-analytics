@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to VECTORA are recorded here. The format follows Keep a Changelog and the
+versioning is semantic; while the project is below 1.0.0, minor versions carry breaking changes.
+
+## [0.1.0] - 2026-12-31
+
+First public release candidate. Research and portfolio use only; not clinical advice.
+
+### Added
+- England analytical depth: OHID Fingertips Public Health Outcomes Framework panel (13
+  indicators, upper-tier local authorities) with confidence intervals, suppression, provisional
+  and proxy flags preserved; ONS mid-year population as demographic context.
+- Four-nation coverage that is source aware: NHS Scotland council-area series and StatsWales
+  local-authority population; Northern Ireland recorded as a register-only gap.
+- World Bank comparator panel kept separate from UK local series (comparability gate).
+- Reproducible ingestion: immutable raw snapshots with sha256, versioned indicator definitions,
+  quarantine, data-quality findings, coverage statistics and superseding of changed captures.
+- Analytics with provenance: descriptive statistics (type 7 quartiles), ranked comparisons,
+  trends with gaps preserved, exploratory associations behind a comparability gate, strictly
+  gated one-year-ahead forecast evaluation with a naive baseline.
+- FastAPI service (OpenAPI 3.1, stable error envelope, request ids, rate limits, security
+  headers, CSV exports with manifests, optional hosting of the built frontend) and CLI
+  (`migrate`, `ingest`, `demo-seed`, `analyze`, `status`, `openapi`, `manifest`).
+- React 19 + TypeScript single-page application (Vite) with the three approved brand assets,
+  WCAG 2.2 AA verified with axe-core on every route at desktop and mobile widths.
+- Synthetic demonstration adapters (`demo-seed`) that run through the real pipeline.
+- Container image, compose stack, GitHub Actions workflow, documentation set, release manifest.
+
+### Fixed during this release
+- API errors displayed as a generic code: the frontend client now unwraps the error envelope.
+- Keyboard focus moved on first page load, hiding the skip link from the Tab order.
+- Recharts wrote prohibited ARIA attributes onto SVG line elements and added an application
+  role tab stop inside chart figures.
+- Scrollable tables were not keyboard-scrollable when they overflowed.
+- Identical analysis runs accumulated on every batch run.
+- World Bank pagination guard only fired for non-first pages.
+- 10 known Starlette advisories in the pinned FastAPI stack (upgraded to FastAPI 0.170.7 and
+  Starlette 1.11.2).
+
+### Known limitations
+- Northern Ireland: no integrated health source (no documented programmatic source).
+- Wales: population context only; no Welsh health-outcome series yet.
+- The container image and the GitHub Actions workflow were not executed in the delivery
+  environment (no container runtime; the workflow first runs on the initial push).
+- Forecast view shows baseline/backtest evidence in tables; there is no observed-vs-predicted chart.

@@ -9,9 +9,11 @@ never pointed at it. Skipped when the variable is absent.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from collections import Counter
+from pathlib import Path
 
 import pytest
 from sqlalchemy import func, select
@@ -88,6 +90,40 @@ def test_openapi_export_matches_the_committed_contract(cli, tmp_path):
     with pytest.raises(SystemExit) as exit_info:
         cli("no-such-command")  # argparse rejects unknown commands with exit code 2
     assert exit_info.value.code == 2
+
+
+def test_release_manifest_ties_the_published_code_to_the_dataset_hashes(cli, tmp_path):
+    from vectora import __version__
+
+    cli("demo-seed")
+    out = tmp_path / "manifest.json"
+    code, stdout, _ = cli("manifest", str(out))
+    assert code == 0 and "release manifest" in stdout
+    manifest = json.loads(out.read_text())
+    assert manifest["code_version"] == __version__ and manifest["project"] == "VECTORA"
+    hashes = manifest["commit_hashes"]
+    # every hash is a real sha256 of a committed file and matches an independent computation
+    repo = Path(__file__).resolve().parents[3]
+    for key, rel in {
+        "openapi_schema": "data/schemas/openapi.json",
+        "backend_lock_full": "backend/requirements.lock.txt",
+        "backend_lock_production": "backend/requirements.prod.lock.txt",
+        "frontend_lock": "frontend/package-lock.json",
+        "brand_asset_manifest": "data/docs/brand_asset_manifest.json",
+    }.items():
+        assert hashes[key] == hashlib.sha256((repo / rel).read_bytes()).hexdigest(), rel
+    assert {a["role"] for a in manifest["brand_assets"]} == {"square", "banner", "transparent"}
+    assert set(manifest["sources"]) == {"DEMO_SYNTHETIC", "WB_WDI"}
+    demo = manifest["sources"]["DEMO_SYNTHETIC"]["last_run"]
+    assert demo["status"] == "partial" and len(demo["content_sha256"]) == 64
+    assert set(demo["raw_sha256"]) == {
+        "demo_quarantine",
+        "demo_fuel-poverty",
+        "demo_life-expectancy",
+        "demo_pct-65-plus",
+        "demo_preventable-mortality",
+    }
+    assert all(len(h) == 64 for h in demo["raw_sha256"].values())
 
 
 def test_unknown_source_ids_are_refused_before_any_ingestion_runs(cli):

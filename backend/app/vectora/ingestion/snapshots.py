@@ -8,6 +8,7 @@ sha256, so re-running ingestion is idempotent (no duplicate observations).
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import Path
 from typing import Any
 
@@ -31,8 +32,22 @@ def _ext(capture: RawCapture) -> str:
     return _EXT_BY_TYPE.get(ctype, capture.request_url.split("?")[0].rsplit(".", 1)[-1][:5] or "bin")
 
 
+_SAFE_SEGMENT = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
+_SAFE_EXT = re.compile(r"^[a-z0-9]{1,5}$")
+
+
+def _segment(value: str) -> str:
+    """Identifiers become directory names: a separator or '..' could escape the raw directory."""
+    if not _SAFE_SEGMENT.match(value) or value in {".", ".."}:
+        raise ValueError(f"unsafe snapshot path segment: {value!r}")
+    return value
+
+
 def raw_path(raw_dir: Path, source_id: str, capture: RawCapture) -> Path:
-    return raw_dir / source_id / capture.dataset_ref / f"{capture.raw_sha256}.{_ext(capture)}"
+    ext = _ext(capture)
+    if not _SAFE_EXT.match(ext):
+        ext = "bin"
+    return raw_dir / _segment(source_id) / _segment(capture.dataset_ref) / f"{capture.raw_sha256}.{ext}"
 
 
 def write_capture(raw_dir: Path, source_id: str, capture: RawCapture) -> Path | None:

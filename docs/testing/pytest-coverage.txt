@@ -1,4 +1,4 @@
-# pytest --cov=app/vectora --cov-report=term (2026-12-31, 104 tests, PostgreSQL test + demo databases)
+# pytest --cov=app/vectora --cov-report=term (2026-12-31, 106 tests, PostgreSQL test + demo databases)
 __init__.py                         1      0   100%
 adapters/__init__.py                0      0   100%
 adapters/base.py                  167     37    78%
@@ -25,7 +25,7 @@ api/routes/health.py               36      6    83%
 api/routes/observations.py        110     13    88%
 api/static.py                      40      1    98%
 api/validation.py                  19      1    95%
-cli.py                            138     28    80%
+cli.py                            162     28    83%
 config.py                          44      0   100%
 db/__init__.py                      0      0   100%
 db/models.py                      250      0   100%
@@ -36,7 +36,7 @@ ingestion/coverage.py              43      0   100%
 ingestion/loader.py                95      1    99%
 ingestion/pipeline.py             100      4    96%
 ingestion/quality.py              104     16    85%
-ingestion/snapshots.py             48      1    98%
+ingestion/snapshots.py             58      1    98%
 logging.py                         42      7    83%
 schemas/__init__.py                 0      0   100%
 schemas/api.py                    190      0   100%
@@ -45,5 +45,5 @@ services/analytics_service.py     197     12    94%
 services/batch.py                  60      8    87%
 services/exports.py                60      0   100%
 services/queries.py                74      9    88%
-TOTAL                                        3337    250    93%
-104 passed in 31.28s
+TOTAL                                        3371    250    93%
+106 passed in 32.88s

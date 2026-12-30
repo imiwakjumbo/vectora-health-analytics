@@ -1,0 +1,165 @@
+{
+  "project": "VECTORA",
+  "code_version": "0.1.0",
+  "python": "3.12.16",
+  "method_versions": {
+    "descriptive": "stat-1.0",
+    "trend": "stat-1.0",
+    "association": "stat-1.0",
+    "forecast": "fc-1.0"
+  },
+  "commit_hashes": {
+    "openapi_schema": "ec836749f9c431de4103b4065bd0473a2f926c65c05b1b6807c88f4b623abd76",
+    "backend_lock_full": "5d835e8912f584a06e6156005cbde954ee31864da8f06857ebc877f537319531",
+    "backend_lock_production": "01e691ec0495f3c4312bf190cb477aae0b9a9c4f4e2da49a2beda409b1b2b15d",
+    "frontend_lock": "f1a493c4e1db390306cd9e7303565698793f3eb8df2ba3ae780101e014f09d5d",
+    "brand_asset_manifest": "6044b30dc89275517a9057d2c29da24fe727cf7be381b34f35167a80e309535d"
+  },
+  "brand_assets": [
+    {
+      "role": "square",
+      "file": "Vectora_logo-1;1.png",
+      "sha256": "098010fe1c5b037896737ed16042e035348d2eb8ca2743e1d9eb934128b51ef2"
+    },
+    {
+      "role": "banner",
+      "file": "Vectora_banner-16;9.png",
+      "sha256": "764509f53a573463c31ece0bd8601f8d621cd686e7489ab4de5d24ebd3991634"
+    },
+    {
+      "role": "transparent",
+      "file": "transparent_background_logo_the_same_vectoratm.png",
+      "sha256": "0200a12e8adcb177d81390626e4783c3980e4da7522498ec2f6f21e5ebb46551"
+    }
+  ],
+  "sources": {
+    "OHID_FINGERTIPS": {
+      "adapter_version": "ft-1.0",
+      "licence": "OGL-UK-3.0",
+      "last_run": {
+        "status": "partial",
+        "started_at": "2026-12-30T22:13:47.714765+08:00",
+        "records_loaded": 108607,
+        "records_quarantined": 1113,
+        "content_sha256": "c8c8e0205480b6f9c429092b0b27efb72fb42b6d9e36e1e93c57325d12490efb",
+        "raw_sha256": {
+          "phof_22001_at502": "da3c709da2f8b061be15d9f13e4edbfcd9437050bccd9f135427874271bf8999",
+          "phof_40401_at502": "088638151d3490066f483f327d949b0fb4c662fb341fa28dcf06522019fa6060",
+          "phof_41001_at502": "899e45d71ccbdbd379afe63fa15cac823974007e9198209a3a4538bf70f28828",
+          "phof_90362_at502": "0d164f7e3447ee9c9d018006aeefb2c75ab69f12d1bd2b8b585123cfe3f285d0",
+          "phof_90366_at502": "4663feb99d0a855e47123a66264457cad00b459231c24f3379503261bd694bb4",
+          "phof_92196_at502": "ce3a3c3f940e984891327b777b8a919711fb08e30e209a10d44893dbcff444c6",
+          "phof_92313_at502": "aec364e46c05b78e1c79ca7489f295e56cd26f497b170e3de17c50233287524f",
+          "phof_92443_at502": "4b68fe5cd48e725b9f6503f28fd5bb59017b24f003bdfe3e84246712958d296e",
+          "phof_93015_at502": "e7b2ec7304de472b6723794822f88eb1572d250f611d9ce32b90aa6d80434728",
+          "phof_93721_at502": "bfab8d7ca43fda99c3faaae5b84c58221496c68ca635d5a25baedc883103b487",
+          "phof_93759_at502": "cca753edf554236470c94d855d2838d2122e503beac77020792cf667f63a0656",
+          "phof_93764_at502": "b259fe068890fcd335cd455e79d85e472c6ef956633f20803d18df94f2d96885",
+          "phof_93861_at502": "1a648be8716d65a41dabc2cae3d50fc82c784174b9cee76e765b94d6eecaf1ef",
+          "phof_panel_indicator_metadata": "acdf1a143e25cc569bf2e569eea070938ffb7337054c5005e3e124f46dd44c38"
+        }
+      }
+    },
+    "ONS_GEOGRAPHY": {
+      "adapter_version": "ons-geo-1.1",
+      "licence": "OGL-UK-3.0",
+      "last_run": {
+        "status": "succeeded",
+        "started_at": "2026-12-30T22:13:25.291430+08:00",
+        "records_loaded": 0,
+        "records_quarantined": 0,
+        "content_sha256": null,
+        "raw_sha256": {
+          "ons_geography_lad": "e35be64a50e8cfc904d08c30e8635b2d9ff06ba89ba4c4a94b5a5e312896fed1",
+          "ons_geography_ctyua": "2cc16408f1c8c07fecbbc43fca731107cbd14487baa3286174969afeb260a45c",
+          "ons_geography_countries": "f07c744acade2d51629ce45805ffd3e02c8a1ddb9a4df0183abdf30f27545f9b",
+          "ons_geography_code_history": "a486688417d341a2fe2d7965a1a5baf61f99db3dee22b28f9c22419b00a2514c"
+        }
+      }
+    },
+    "ONS_MYE": {
+      "adapter_version": "ons-mye-1.0",
+      "licence": "OGL-UK-3.0",
+      "last_run": {
+        "status": "partial",
+        "started_at": "2026-12-30T22:21:40.795054+08:00",
+        "records_loaded": 29744,
+        "records_quarantined": 169,
+        "content_sha256": "24fd71431792281ad9e84303d45dbe305d9293849c1dc1e4a86fa0aa677e9030",
+        "raw_sha256": {
+          "ons_mye_csv": "e2158678dc2f93fbff5a036a012529784b134ece10229bf4b00ec4cf31a0d9f1",
+          "ons_mye_dataset": "b0159564676459d73de7bb2bd78b76e67c94b10a6a5f86a6c5c49e31fa68484d",
+          "ons_mye_version": "d65005daef3363b2e45b02d4e3efe9b20dc33f0809642305f84c183b2757dc52"
+        }
+      }
+    },
+    "PHS_SCOT": {
+      "adapter_version": "phs-scot-1.0",
+      "licence": "OGL-UK-3.0",
+      "last_run": {
+        "status": "succeeded",
+        "started_at": "2026-12-30T22:21:23.414226+08:00",
+        "records_loaded": 21984,
+        "records_quarantined": 0,
+        "content_sha256": "4cd23bb0fb8528f2208c1e2f245ebdff67b62f3791fe47badbba468b482991bb",
+        "raw_sha256": {
+          "phs_cancer_csv": "39f52175db0aa5aaebcefea00ff4d8d665e18e5d3e8df1e0e027e54efd5209ed",
+          "phs_alcohol_csv": "1298865cde1d86caae4fe97676d348f0ecde7d3e77b195ca4509daec7ef2af10",
+          "phs_cancer_package": "067643e451f866849dc05df08c147af9ea9ecbbba573dc786e9c3a82145be926",
+          "phs_population_csv": "5f20f82f5e44f29785ce04198a2ff09ae86f2176adfcec39fa907d3f69782718",
+          "phs_alcohol_package": "59a2ce5d71055c2aa77a3c385a308a7f72cda41c29beba31a588490b21cb98d2",
+          "phs_population_package": "65b1e524f1e976581f47ea1faf304efc5d836e925ed2daa149045e88129eebad"
+        }
+      }
+    },
+    "STATSWALES": {
+      "adapter_version": "statswales-1.0",
+      "licence": "OGL-UK-3.0",
+      "last_run": {
+        "status": "succeeded",
+        "started_at": "2026-12-30T22:21:14.096613+08:00",
+        "records_loaded": 10465,
+        "records_quarantined": 0,
+        "content_sha256": "f9c4a67882d7c1b29e39ead9b1773654900e7a175d20daf57069e2068f3990ac",
+        "raw_sha256": {
+          "statswales_dataset": "2c685aa26d1c3b07c22da4fdd48208f1a66fa4489901123f9b2f4e197cad9034",
+          "statswales_population_csv": "c91f1fc87cb29e3dbb437468ed59c1920a41ba4ebd2ef3ab81df8cf13db121a3"
+        }
+      }
+    },
+    "WB_WDI": {
+      "adapter_version": "wb-1.0",
+      "licence": "CC-BY-4.0",
+      "last_run": {
+        "status": "succeeded",
+        "started_at": "2026-12-30T22:17:02.176808+08:00",
+        "records_loaded": 2200,
+        "records_quarantined": 0,
+        "content_sha256": "2e0b15f9e0c1613070781f80b59aad1d02c5321a57f6ff0f792f8b898bfb7480",
+        "raw_sha256": {
+          "wb_SH.DYN.MORT_meta": "d6b4f172d2c2b36198d3a0977b21c17740566801f9fd75dda99c82a517f1e3c4",
+          "wb_SP.POP.TOTL_meta": "2f8491efc00bf2c0995112ff8e87aba69e5e9d22d0880b22f7e3a4ec757ba05c",
+          "wb_SH.DYN.MORT_obs_0": "82af5bdf76fe4b27728e1661e2054edba7a92e3a85ebd56b24dfbe82bd6552d2",
+          "wb_SH.DYN.MORT_obs_1": "c6120c75fb49dbba07d2025af3e281392c634233e24bf97627a28fa8022da453",
+          "wb_SH.DYN.MORT_obs_2": "cc6845272ceb1808be2845fe17951f29f25d099b89bae4d2b842d08f3fe74791",
+          "wb_SH.DYN.MORT_obs_3": "84edc9b89febef0f625803d51bb4268db73fa4ef855837d383af8ad34ab61d98",
+          "wb_SP.POP.TOTL_obs_0": "1bcbb1b119cbf6176c80755f585e8bbe59d4676702c556513769ed9a41e90a0c",
+          "wb_SP.POP.TOTL_obs_1": "7f20dd79f25854a7f8770667f3b063ac7a549caa477b9a7a218e4e31087ee1de",
+          "wb_SP.POP.TOTL_obs_2": "dd3b02a0ab2243793091d164be5dba262464bc52c7dcae6c6b5e61faff6eb5ee",
+          "wb_SP.POP.TOTL_obs_3": "6449706aa20b94d1e13dfa0a3763d90adf8f23a09ca8f8733becf013acb0c6ba",
+          "wb_SP.DYN.LE00.IN_meta": "a39cb6fddfbbb953053690366243dffe77a266c4deae79c46ce5a06da9f5fc31",
+          "wb_SP.DYN.LE00.IN_obs_0": "39793fc1565932e35f395b96e53bbe0836aa3cd385b8660f8fb513bc5d09e2e8",
+          "wb_SP.DYN.LE00.IN_obs_1": "8ecffe6ff5e24e9e5015e2b99b030818aa7ead5ce0bc87bef9b1a009b49f20b6",
+          "wb_SP.DYN.LE00.IN_obs_2": "5a17973ce066630723f379266cd88e95f3eee8ec807f20d5a65c51a0db91cd08",
+          "wb_SP.DYN.LE00.IN_obs_3": "1f51518718aee0307dcf0858ffa747f114a83da1eece628a80deea3f94f78a63",
+          "wb_SH.XPD.CHEX.GD.ZS_meta": "cb5e886f95a04557929a38257085e6a03e98006e38e78c2e33d872ab84fc0f05",
+          "wb_SH.XPD.CHEX.GD.ZS_obs_0": "bdd6012d30c9a098d867efa5d6a32b94ff8a4d3ba14b8c1939278d3151ad860e",
+          "wb_SH.XPD.CHEX.GD.ZS_obs_1": "75f03d559a1a3d211a4658397ced2de8d41c7a06f9b5fb04c16a0e2d58fa9dd7",
+          "wb_SH.XPD.CHEX.GD.ZS_obs_2": "54922d6c1a6d58b5191091cc9636eb24cad0ee3ddde71906334ae4ed94144699",
+          "wb_SH.XPD.CHEX.GD.ZS_obs_3": "882fde9964edcebd089202774bf8074790aa9e499c712ddc5c8f2436088ad5e0"
+        }
+      }
+    }
+  },
+  "notice": "Research and portfolio use only. Not clinical advice; correlation is not causation. Hashes identify bytes; they are not extracts and reveal no data values."
+}
