@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     raw_data_dir: str = "data/raw"  # raw snapshots live outside git
     export_dir: str = "data/exports"
 
+    # Optional: directory of the built frontend (frontend/dist). When it contains
+    # index.html the API process also serves the application (single container deployment).
+    frontend_dist: str | None = None
+
     log_level: str = "INFO"
     log_json: bool = True
 

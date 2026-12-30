@@ -14,7 +14,6 @@ import hmac
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
-from typing import Any
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,6 +21,7 @@ from fastapi.responses import JSONResponse, Response
 
 from vectora import __version__
 from vectora.api.errors import ApiError, install_handlers
+from vectora.api.static import APP_CSP, frontend_response, frontend_root
 from vectora.config import get_settings
 from vectora.db.session import get_engine, get_session
 from vectora.logging import configure_logging, get_logger, set_request_id
@@ -92,6 +92,8 @@ def create_app() -> FastAPI:
         license_info={"name": "MIT (code); data under respective source licences (OGL v3 / CC BY 4.0)"},
     )
     install_handlers(app)
+    # when a built frontend is deployed with the API it is served by this same process
+    frontend = frontend_root(settings.frontend_dist)
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -160,15 +162,27 @@ def create_app() -> FastAPI:
         app.include_router(router, prefix="/api/v1")
 
     @app.get("/", include_in_schema=False)
-    async def _root() -> dict[str, Any]:
-        return {
-            "name": "VECTORA",
-            "tagline": "Engineering Intelligence from Health Data",
-            "version": __version__,
-            "docs": "/api/v1/docs",
-            "openapi": "/api/v1/openapi.json",
-            "notice": "Research and portfolio use only. Not clinical advice.",
-        }
+    async def _root(request: Request) -> Response:
+        # a deployed frontend takes over "/" for browsers; API clients still get the service record
+        if frontend is not None and "text/html" in request.headers.get("accept", ""):
+            return frontend_response(frontend, request)
+        return JSONResponse(
+            {
+                "name": "VECTORA",
+                "tagline": "Engineering Intelligence from Health Data",
+                "version": __version__,
+                "docs": "/api/v1/docs",
+                "openapi": "/api/v1/openapi.json",
+                "notice": "Research and portfolio use only. Not clinical advice.",
+            }
+        )
+
+    if frontend is not None:
+        logger.info("serving frontend build", extra={"status": str(frontend)})
+
+        @app.get("/{path:path}", include_in_schema=False)
+        async def _frontend(path: str, request: Request) -> Response:
+            return frontend_response(frontend, request)
 
     return app
 
@@ -188,9 +202,17 @@ def _finalise(request: Request, response: Response, rid: str) -> Response:
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["X-Robots-Tag"] = "noindex"
+    content_type = response.headers.get("content-type", "")
+    is_html = content_type.startswith("text/html")
     # errors and non-GET responses are never cached; successful GETs may be cached briefly
     if request.method == "GET" and 200 <= response.status_code < 300:
-        response.headers["Cache-Control"] = "public, max-age=300"
+        if request.url.path.startswith("/assets/"):
+            # content-hashed build files: cache for a year
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        elif is_html:
+            response.headers["Cache-Control"] = "no-cache"
+        else:
+            response.headers["Cache-Control"] = "public, max-age=300"
     else:
         response.headers["Cache-Control"] = "no-store"
     if request.url.path.startswith("/api/v1/docs"):
@@ -200,6 +222,9 @@ def _finalise(request: Request, response: Response, rid: str) -> Response:
             "style-src 'unsafe-inline' https://cdn.jsdelivr.net; img-src data: https://fastapi.tiangolo.com; "
             "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"
         )
+    elif is_html:
+        # the deployed application shell (no inline scripts; inline style attributes only)
+        response.headers["Content-Security-Policy"] = APP_CSP
     else:
         response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
     return response

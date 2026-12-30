@@ -1,3 +1,4 @@
+# Playwright run against `vite preview` proxied to the API (synthetic demo seed), 2026-12-31
 
 Running 118 tests using 1 worker
 
