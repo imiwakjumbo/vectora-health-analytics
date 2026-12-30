@@ -87,3 +87,20 @@ both shell scripts pass syntax checks; every command the CI workflow runs was ex
 Not verified here: the Docker image build and `docker compose up` (no container runtime was
 available in the development environment), and the GitHub Actions workflow itself, which first
 runs on the initial push.
+
+## Publishing to GitHub
+
+The repository is prepared for a public release at `mimijumbo/vectora-health-analytics`
+(default branch `main`). `scripts/publish.sh` performs the publication once a token that
+authenticates as that owner is available:
+
+```bash
+GITHUB_TOKEN=<token with repo scope for the owner> scripts/publish.sh            # creates (if missing) and pushes
+PUBLISH_DRY_RUN=1 GITHUB_TOKEN=<token> scripts/publish.sh                         # checks identity and existence only
+```
+
+It refuses to run when the token does not authenticate as the intended owner (the credential
+available in the delivery environment authenticates as `imiwakjumbo`, a different account, so
+nothing was pushed), when the working tree is dirty or when gitleaks reports a finding. The token
+is read from the environment only. The first push triggers the CI workflow (`.github/workflows/ci.yml`);
+the repository description and topics are set by the script.
