@@ -1,0 +1,3 @@
+# pip-audit -r backend/requirements.lock.txt --no-deps  (2026-12-30, pip-audit 2.10.1)
+No known vulnerabilities found
+# before the FastAPI/Starlette upgrade (fastapi 0.128.0, starlette 0.50.0): 10 known vulnerabilities in starlette 0.50.0 (PYSEC-2026-161, -2281, -2280, -249, -248); resolved by fastapi 0.170.7 / starlette 1.11.2

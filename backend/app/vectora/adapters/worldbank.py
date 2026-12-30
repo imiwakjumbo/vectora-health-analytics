@@ -262,7 +262,8 @@ class WorldBankAdapter:
                 continue
             page_meta, rows = envelope[0], envelope[1]
             pages_total += int(page_meta.get("pages") or 1)
-            if int(page_meta.get("page") or 1) != 1 and int(page_meta.get("pages") or 1) > 1:
+            # exactly one page per chunk is ever fetched: a multi-page answer would be silently incomplete
+            if int(page_meta.get("pages") or 1) > 1:
                 raise RuntimeError(f"World Bank pagination not fully fetched for {code}: {page_meta}")
             for r in rows or []:
                 iso3 = r.get("countryiso3code")

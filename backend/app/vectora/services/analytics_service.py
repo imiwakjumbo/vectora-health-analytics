@@ -12,7 +12,7 @@ import json
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from vectora import __version__
@@ -71,6 +71,18 @@ def _persist(
     snap_refs: list[dict[str, Any]],
     method_version: str,
 ) -> AnalysisRun:
+    digest = _sha256(result)
+    # an identical re-run (same parameters, same result) supersedes its earlier record instead of
+    # accumulating: only a changed result (new data, method or code version) adds a history row
+    session.execute(
+        delete(AnalysisRun).where(
+            AnalysisRun.analysis_type == analysis_type,
+            AnalysisRun.method_version == method_version,
+            AnalysisRun.code_version == __version__,
+            AnalysisRun.parameters_json == parameters,
+            AnalysisRun.result_sha256 == digest,
+        )
+    )
     run = AnalysisRun(
         analysis_type=analysis_type,
         method_version=method_version,
@@ -79,7 +91,7 @@ def _persist(
         cohort_rules_json=cohort_rules,
         n=n,
         result_json=result,
-        result_sha256=_sha256(result),
+        result_sha256=digest,
         warnings_json=warnings,
         snapshot_refs_json=[r["snapshot_id"] for r in snap_refs],
         code_version=__version__,
