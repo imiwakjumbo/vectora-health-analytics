@@ -1,0 +1,323 @@
+/* Brand components: header, hero (16:9 banner), footer. The transparent-background wordmark has
+   navy lettering: it is only ever placed on milk/white surfaces (never on navy - illegible). */
+
+.site-header {
+  background: var(--milk);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.site-header .container {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 72px;
+}
+
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.brand-link img {
+  display: block;
+  height: 56px;
+  width: auto;
+  object-fit: contain;
+  aspect-ratio: 2172 / 724; /* the original's ratio; never stretched or cropped */
+}
+
+.brand-square {
+  display: block;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.site-nav {
+  display: none;
+}
+
+.site-nav ul {
+  display: flex;
+  gap: var(--space-1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+}
+
+.site-nav a {
+  display: inline-block;
+  padding: var(--space-2) var(--space-3);
+  color: var(--navy-ink);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.site-nav a:hover {
+  background: var(--milk-deep);
+  color: var(--navy-midnight);
+}
+
+.site-nav a[aria-current='page'] {
+  background: var(--navy-deep);
+  color: var(--white);
+}
+
+.site-header .header-meta {
+  margin-left: auto;
+  display: none;
+}
+
+@media (min-width: 1000px) {
+  .site-header .header-meta {
+    display: inline-flex;
+  }
+}
+
+.site-header .header-meta,
+.site-nav-toggle {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--steel);
+  white-space: nowrap;
+}
+
+/* mobile navigation: a landmark containing the toggle and the collapsible link panel */
+.site-nav-mobile {
+  margin-left: auto;
+}
+
+@media (min-width: 1000px) {
+  .site-nav {
+    display: block;
+    margin-left: var(--space-4);
+  }
+
+  .site-nav-mobile {
+    display: none;
+  }
+}
+
+.mobile-nav {
+  /* full-width panel under the header bar (the bar itself is a flex row) */
+  position: absolute;
+  inset: 100% 0 auto 0;
+  border-top: 1px solid var(--border);
+  background: var(--milk);
+  padding: var(--space-3) 0 var(--space-4);
+  box-shadow: 0 8px 16px rgb(3 16 43 / 0.12);
+  max-height: calc(100vh - 72px);
+  overflow-y: auto;
+}
+
+.mobile-nav .container {
+  display: block;
+}
+
+.mobile-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.mobile-nav a {
+  display: block;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--navy-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mobile-nav a[aria-current='page'] {
+  background: var(--navy-deep);
+  color: var(--white);
+}
+
+/* hero */
+.hero {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(246 241 234 / 0.18) 0%, transparent 60%),
+    linear-gradient(135deg, var(--navy-midnight) 0%, var(--navy-deep) 100%);
+  color: var(--on-navy);
+}
+
+.hero .container {
+  padding-block: var(--space-5);
+}
+
+.hero figure {
+  margin: 0 auto;
+  max-width: 1100px;
+}
+
+.hero figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2172 / 724;
+  object-fit: contain; /* full banner at its natural 3:1 ratio: no crop, no distortion */
+}
+
+.hero figcaption {
+  margin-top: var(--space-2);
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--on-navy-muted);
+}
+
+.hero-copy {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: 1fr;
+  margin-top: var(--space-5);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .hero-copy {
+    grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  }
+}
+
+.hero h1,
+.hero h2 {
+  color: var(--white);
+  margin: 0;
+  max-width: 28ch;
+}
+
+.hero p {
+  color: var(--on-navy);
+  margin: 0;
+  max-width: 62ch;
+}
+
+.hero a:not(.btn) {
+  color: #cfe3f7;
+}
+
+/* the primary button shares the hero's navy: a light border keeps its boundary visible */
+.hero .btn:not(.ghost):not(.secondary) {
+  border-color: rgb(255 255 255 / 0.4);
+}
+
+/* the ghost button's navy text would vanish on the navy hero: use light text and border */
+.hero .btn.ghost {
+  color: var(--on-navy);
+  border-color: rgb(255 255 255 / 0.55);
+}
+
+.hero .btn.ghost:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.hero .notice {
+  background: rgb(255 255 255 / 0.08);
+  border-left-color: #cfe3f7;
+  color: var(--on-navy);
+  margin: 0;
+}
+
+.hero .notice strong {
+  color: var(--white);
+}
+
+.hero-kpis {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.hero-kpi {
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+  background: rgb(255 255 255 / 0.06);
+}
+
+.hero-kpi .value {
+  display: block;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--white);
+  line-height: 1.1;
+}
+
+.hero-kpi .label {
+  font-size: var(--text-sm);
+  color: var(--on-navy-muted);
+}
+
+/* footer */
+.site-footer {
+  background: var(--milk);
+  color: var(--navy-midnight);
+  border-top: 1px solid var(--border);
+  padding: var(--space-6) 0 var(--space-5);
+  margin-top: var(--space-7);
+  font-size: var(--text-sm);
+}
+
+.site-footer .container {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 800px) {
+  .site-footer .container {
+    grid-template-columns: minmax(280px, 2fr) 1fr 1fr;
+  }
+}
+
+.site-footer img.brand-footer-mark {
+  display: block;
+  height: 56px;
+  width: auto;
+  object-fit: contain;
+  aspect-ratio: 2172 / 724;
+  margin-bottom: var(--space-3);
+}
+
+.site-footer h2 {
+  font-size: var(--text-base);
+  color: var(--navy-deep);
+}
+
+.site-footer ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.site-footer a {
+  color: var(--navy-ink);
+}
+
+.site-footer .fine {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  color: var(--steel);
+  font-size: var(--text-xs);
+}
+
+.site-footer .fine p {
+  margin-bottom: var(--space-2);
+}

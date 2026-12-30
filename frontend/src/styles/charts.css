@@ -1,0 +1,161 @@
+/* Charts: every chart is a figure with a text alternative and a visible data-table option. */
+
+.chart {
+  margin: 0;
+}
+
+.chart svg {
+  overflow: visible;
+}
+
+.chart figcaption {
+  font-size: var(--text-sm);
+  color: var(--steel);
+  margin-top: var(--space-2);
+}
+
+.chart .recharts-wrapper,
+.chart .recharts-surface {
+  outline: none;
+}
+
+.chart .recharts-cartesian-axis-tick-value {
+  font-size: 11px;
+  fill: var(--steel);
+}
+
+.chart .recharts-legend-item-text {
+  font-size: var(--text-sm);
+  color: var(--navy-ink);
+}
+
+.chart .recharts-tooltip-wrapper {
+  outline: none;
+}
+
+.recharts-default-tooltip {
+  font-size: var(--text-xs);
+  background: var(--white);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  margin-top: var(--space-2);
+}
+
+.chart-legend .key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.chart-legend .swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.chart-legend .swatch.line {
+  height: 4px;
+  width: 20px;
+  border-radius: 2px;
+}
+
+/* heat map built as a real table (status per area x period) */
+.heatmap {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: var(--text-xs);
+}
+
+.heatmap th {
+  background: transparent;
+  position: static;
+  font-weight: 600;
+  padding: 2px 4px;
+  white-space: nowrap;
+}
+
+.heatmap td {
+  padding: 0;
+  border: 0;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.heatmap td .cell {
+  display: block;
+  width: 100%;
+  min-width: 12px;
+  height: 18px;
+  border-radius: 3px;
+}
+
+.heatmap tbody tr:hover {
+  background: transparent;
+}
+
+.heatmap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--steel);
+  margin-top: var(--space-3);
+}
+
+.heatmap-legend .key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.heatmap-legend .swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.scatter-label {
+  font-size: 10px;
+  fill: var(--steel);
+}
+
+.dot-plot {
+  width: 100%;
+  height: auto;
+}
+
+.dot-plot .axis {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.dot-plot .label {
+  font-size: 11px;
+  fill: var(--steel);
+}
+
+.dot-plot .quartile {
+  stroke: var(--navy-deep);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.dot-plot .median-line {
+  stroke: var(--navy-midnight);
+  stroke-width: 2;
+}
+
+.dot-plot .benchmark {
+  stroke: var(--danger);
+  stroke-width: 2;
+  stroke-dasharray: 2 3;
+}

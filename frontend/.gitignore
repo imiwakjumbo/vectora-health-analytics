@@ -1,0 +1,9 @@
+node_modules
+dist
+playwright-report
+test-results
+blob-report
+src/api/schema.d.ts
+.vite
+*.local
+public/brand/brand_asset_manifest.json

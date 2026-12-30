@@ -34,6 +34,7 @@ from vectora.db.models import (
     SourceSnapshot,
 )
 from vectora.db.session import get_session_factory
+from vectora.ingestion.pipeline import run_ingestion
 from vectora.logging import configure_logging, get_logger
 
 logger = get_logger("vectora.cli")
@@ -144,6 +145,35 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_demo_seed(args: argparse.Namespace) -> int:
+    """Load clearly-labelled SYNTHETIC demo data through the real pipeline (no network).
+    Used for local demos, CI end-to-end tests and screenshot evidence. Never run on a
+    database that holds real ingested data: use a fresh database."""
+    from vectora.adapters.demo import DemoLocalAdapter, DemoWorldBankAdapter
+    from vectora.ingestion.coverage import compute_coverage
+    from vectora.services import batch
+
+    settings = get_settings()
+    raw_dir = Path(settings.raw_data_dir) / "demo"
+    factory = get_session_factory()
+    summary: dict[str, object] = {}
+    with factory() as session, session.begin():
+        for adapter in (DemoLocalAdapter(), DemoWorldBankAdapter()):
+            run = run_ingestion(session, adapter, raw_dir=raw_dir, triggered_by="cli+demo-seed")
+            summary[adapter.source_id] = {
+                "status": run.status.value,
+                "loaded": run.records_loaded,
+                "quarantined": run.records_quarantined,
+            }
+        compute_coverage(session, None)
+        if not args.no_analytics:
+            summary["headline"] = batch.run_headline_analyses(session)
+            summary["forecasts"] = batch.run_all_forecasts(session)["by_decision"]
+    print(json.dumps(summary, indent=2, default=str))
+    print("SYNTHETIC demonstration data loaded (not real observations).")
+    return 0
+
+
 def cmd_openapi(args: argparse.Namespace) -> int:
     from vectora.api.app import create_app
 
@@ -160,6 +190,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--log-json", action=argparse.BooleanOptionalAction, default=None)
     sub = parser.add_subparsers(dest="command", required=True)
     p_mig = sub.add_parser("migrate", help="apply Alembic migrations")
+    p_demo = sub.add_parser("demo-seed", help="load SYNTHETIC demo data through the real pipeline (no network)")
+    p_demo.add_argument("--no-analytics", action="store_true", help="skip forecasts and headline analyses")
+    p_demo.set_defaults(func=cmd_demo_seed)
     p_mig.add_argument(
         "--downgrade", nargs="?", const="head", default=None, help="downgrade to revision (default: one step)"
     )
