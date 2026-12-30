@@ -1,0 +1,97 @@
+# VECTORA: local / single-host deployment.
+#   cp .env.example .env  (set the three database passwords)
+#   docker compose --env-file .env -f infrastructure/docker-compose.yml up --build
+# Profiles:   --profile demo   additionally loads the SYNTHETIC demonstration data (not real data)
+#            --profile ingest additionally runs one ingestion pass over the real public sources
+# The application is published at http://localhost:8000 (API and the built frontend).
+name: vectora
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${VECTORA_DB_SUPERUSER_PASSWORD:?set VECTORA_DB_SUPERUSER_PASSWORD in .env}
+      POSTGRES_DB: postgres
+      VECTORA_DB_OWNER_PASSWORD: ${VECTORA_DB_OWNER_PASSWORD:?set VECTORA_DB_OWNER_PASSWORD in .env}
+      VECTORA_DB_APP_PASSWORD: ${VECTORA_DB_APP_PASSWORD:?set VECTORA_DB_APP_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: infrastructure/Dockerfile
+    image: vectora-health-analytics:local
+    command: ["migrate"]
+    environment: &owner-env
+      VECTORA_DATABASE_URL: postgresql+psycopg://vectora_owner:${VECTORA_DB_OWNER_PASSWORD}@db:5432/vectora
+      VECTORA_MIGRATION_DATABASE_URL: postgresql+psycopg://vectora_owner:${VECTORA_DB_OWNER_PASSWORD}@db:5432/vectora
+      VECTORA_RUNTIME_ROLE: vectora_app
+      VECTORA_LOG_JSON: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  seed:
+    profiles: [demo]
+    image: vectora-health-analytics:local
+    command: ["demo-seed"]
+    environment: *owner-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  ingest:
+    profiles: [ingest]
+    image: vectora-health-analytics:local
+    command: ["ingest", "--triggered-by", "compose"]
+    environment: *owner-env
+    volumes:
+      - raw-data:/app/data/raw
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  app:
+    image: vectora-health-analytics:local
+    environment:
+      VECTORA_ENVIRONMENT: ${VECTORA_ENVIRONMENT:-production}
+      VECTORA_DATABASE_URL: postgresql+psycopg://vectora_app:${VECTORA_DB_APP_PASSWORD}@db:5432/vectora
+      VECTORA_RAW_DATA_DIR: /app/data/raw
+      VECTORA_EXPORT_DIR: /app/data/exports
+      VECTORA_FRONTEND_DIST: /app/frontend/dist
+      VECTORA_CORS_ALLOWED_ORIGINS: ${VECTORA_CORS_ALLOWED_ORIGINS:-}
+      # optional: set VECTORA_ADMIN_TOKEN to enable the administrative endpoints
+      VECTORA_ADMIN_TOKEN: ${VECTORA_ADMIN_TOKEN:-}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+    ports:
+      - "${VECTORA_PORT:-8000}:8000"
+    volumes:
+      - raw-data:/app/data/raw
+      - exports:/app/data/exports
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      seed:
+        condition: service_completed_successfully
+        required: false
+      ingest:
+        condition: service_completed_successfully
+        required: false
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  raw-data:
+  exports:

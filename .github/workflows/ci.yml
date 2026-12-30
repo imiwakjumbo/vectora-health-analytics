@@ -1,0 +1,253 @@
+# VECTORA continuous integration: backend, frontend, deployed end-to-end checks, contract
+# drift and secret scanning. Triggers: push to main, pull requests, weekly schedule.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 4 * * 1" # weekly: dependency advisories change without code changes
+  workflow_dispatch:
+
+permissions: {} # least privilege: each job grants only what it needs
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # ephemeral credentials of the throw-away PostgreSQL service container: not real secrets
+  PG_SUPERUSER_URL: postgresql://postgres:ci-only@127.0.0.1:5432/postgres
+  CI_TEST_URL: postgresql+psycopg://postgres:ci-only@127.0.0.1:5432/vectora_test
+  CI_RUNTIME_URL: postgresql+psycopg://vectora_runtime:ci-only@127.0.0.1:5432/vectora_test
+  CI_DEMO_URL: postgresql+psycopg://postgres:ci-only@127.0.0.1:5432/vectora_demo
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PIP_NO_CACHE_DIR: "1"
+
+jobs:
+  backend:
+    name: Backend (lint, types, tests, coverage, audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: backend
+        shell: bash
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      VECTORA_RUNTIME_ROLE: vectora_runtime
+      VECTORA_LOG_LEVEL: WARNING
+      VECTORA_LOG_JSON: "false"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.lock.txt
+      - name: Install pinned dependencies
+        run: python -m pip install -r requirements.lock.txt
+      - name: Lint and format (ruff)
+        run: |
+          ruff check app tests
+          ruff format --check app tests
+      - name: Type check (mypy)
+        run: mypy
+      - name: OpenAPI snapshot is in sync with the committed contract
+        run: |
+          python -m vectora.cli openapi "$RUNNER_TEMP/openapi.json"
+          diff -u ../data/schemas/openapi.json "$RUNNER_TEMP/openapi.json"
+      - name: Prepare databases (least-privilege runtime role, empty test database, demo database)
+        run: |
+          psql "$PG_SUPERUSER_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE vectora_runtime LOGIN PASSWORD 'ci-only';
+          CREATE DATABASE vectora_test OWNER postgres;
+          CREATE DATABASE vectora_demo OWNER postgres;
+          SQL
+          VECTORA_MIGRATION_DATABASE_URL="$CI_TEST_URL" python -m vectora.cli migrate
+          VECTORA_MIGRATION_DATABASE_URL="$CI_DEMO_URL" python -m vectora.cli migrate
+      - name: Tests (unit, database integration, API contract, CLI) with coverage
+        # the database URLs come from the workflow-level env context (available at step level only)
+        env:
+          VECTORA_TEST_DATABASE_URL: ${{ env.CI_TEST_URL }}
+          VECTORA_TEST_RUNTIME_DATABASE_URL: ${{ env.CI_RUNTIME_URL }}
+          VECTORA_DEMO_DATABASE_URL: ${{ env.CI_DEMO_URL }}
+        run: pytest --cov=app/vectora --cov-report=term-missing --cov-report=xml
+      - name: Dependency audit (pip-audit, full and production lockfiles)
+        run: |
+          pip-audit --version
+          pip-audit -r requirements.lock.txt --no-deps
+          pip-audit -r requirements.prod.lock.txt --no-deps
+      - name: Coverage report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: backend-coverage
+          path: backend/coverage.xml
+          retention-days: 14
+
+  frontend:
+    name: Frontend (lint, format, types, unit tests, audit, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: frontend
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install exact locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Lint (ESLint, type-aware)
+        run: npm run lint
+      - name: Format check (Prettier)
+        run: npm run format:check
+      - name: Type check (tsc)
+        run: npm run typecheck
+      - name: Unit tests (Vitest)
+        run: npm test
+      - name: Dependency audit (npm audit)
+        run: npm audit --audit-level=high
+      - name: Production build
+        run: npm run build
+      - name: Build output (used by the end-to-end job)
+        uses: actions/upload-artifact@v5
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 3
+
+  e2e:
+    name: Deployed build (accessibility, brand, behaviour)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    needs: [backend, frontend]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.lock.txt
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install backend dependencies
+        working-directory: backend
+        run: python -m pip install -r requirements.lock.txt
+      - name: Install frontend dependencies and the test browser
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Download the production build
+        uses: actions/download-artifact@v5
+        with:
+          name: frontend-dist
+          path: frontend/dist
+      - name: Prepare the demo database and load synthetic data through the real pipeline
+        working-directory: backend
+        run: |
+          psql "$PG_SUPERUSER_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE vectora_demo OWNER postgres"
+          VECTORA_MIGRATION_DATABASE_URL="$CI_DEMO_URL" python -m vectora.cli migrate
+          VECTORA_DATABASE_URL="$CI_DEMO_URL" python -m vectora.cli demo-seed
+      - name: Start the API serving the built frontend
+        working-directory: backend
+        run: |
+          VECTORA_DATABASE_URL="$CI_DEMO_URL" \
+          VECTORA_FRONTEND_DIST="$GITHUB_WORKSPACE/frontend/dist" \
+          VECTORA_LOG_JSON=false \
+            nohup uvicorn vectora.api.app:create_app --factory --host 127.0.0.1 --port 8000 \
+              > "$RUNNER_TEMP/uvicorn.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/api/v1/health; then echo; exit 0; fi
+            sleep 1
+          done
+          echo "API did not become ready" >&2
+          exit 1
+      - name: Playwright (axe WCAG 2.2 A/AA on every route, brand assets, application behaviour)
+        working-directory: frontend
+        env:
+          E2E_NO_WEBSERVER: "1"
+          E2E_BASE_URL: http://127.0.0.1:8000
+        run: npx playwright test --reporter=list
+      - name: Evidence screenshots
+        if: always()
+        working-directory: frontend
+        run: node scripts/screenshots.mjs http://127.0.0.1:8000 "$RUNNER_TEMP/shots" || true
+      - name: Failure artifacts (test results, server log, screenshots)
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: e2e-evidence
+          path: |
+            frontend/test-results
+            frontend/playwright-report
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/uvicorn.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  secrets:
+    name: Secret scan (gitleaks over the full history)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: gitleaks (redacted output; fails the job on any finding)
+        run: |
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          docker run --rm -v "$PWD:/repo" -v "$RUNNER_TEMP/gitleaks:/out" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 detect --source /repo --redact --exit-code 1 \
+              --report-format json --report-path /out/gitleaks-report.json
+      - name: Scan report (empty when clean)
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: gitleaks-report
+          path: ${{ runner.temp }}/gitleaks/gitleaks-report.json
+          retention-days: 14
+          if-no-files-found: ignore
