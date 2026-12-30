@@ -5,7 +5,7 @@ description = "VECTORA - UK-first public-health analytics: reproducible ingestio
 requires-python = ">=3.12,<3.13"
 license = { text = "MIT" }
 dependencies = [
-  "fastapi==0.128.0",
+  "fastapi==0.170.7",
   "pydantic==2.12.5",
   "pydantic-settings==2.16.4",
   "sqlalchemy==2.1.10",
@@ -29,6 +29,7 @@ dev = [
   "types-python-dateutil",
   "pip-audit==2.10.1",
   "hypothesis==6.179.0",
+  "httpx2==2.18.4",
 ]
 
 [build-system]
