@@ -261,7 +261,12 @@ def uk_coverage(session: Session = SessionDep) -> dict[str, Any]:
             (IndicatorVersion.indicator_id == Observation.indicator_id)
             & (IndicatorVersion.version == Observation.indicator_version),
         )
-        .where(Observation.status == ObservationStatus.observed, Observation.geo_code == Observation.nation_code)
+        .join(Nation, Nation.nation_code == Observation.nation_code)  # UK nations only (not ISO3 countries)
+        .where(
+            Observation.status == ObservationStatus.observed,
+            Observation.geo_code == Observation.nation_code,  # national-level rows only
+            Nation.is_uk_aggregate.is_(False),
+        )
         .distinct()
     ).all()
     by_nation: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))

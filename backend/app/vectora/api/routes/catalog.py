@@ -11,9 +11,17 @@ from sqlalchemy.orm import Session
 from vectora.api.app import AdminDep, SessionDep, pagination_meta, require_pagination
 from vectora.api.errors import ApiError
 from vectora.api.validation import IndicatorPath
-from vectora.db.models import DataQualityFinding, IndicatorVersion, Source, SourceSnapshot
+from vectora.db.models import DataQualityFinding, IndicatorVersion, IngestionRun, Source, SourceSnapshot
 from vectora.enums import GeoType
-from vectora.schemas.api import FindingOut, IndicatorList, IndicatorOut, SnapshotList, SnapshotOut, SourceOut
+from vectora.schemas.api import (
+    FindingOut,
+    IndicatorList,
+    IndicatorOut,
+    IngestionRunOut,
+    SnapshotList,
+    SnapshotOut,
+    SourceOut,
+)
 from vectora.services import queries
 from vectora.services.analytics_service import dimensions_available, indicator_meta
 from vectora.services.batch import headline_stats
@@ -154,6 +162,46 @@ def list_snapshots(
         for s in rows
     ]
     return SnapshotList(pagination=pagination_meta(page, page_size, count), items=items)
+
+
+@router.get("/sources/{source_id}/runs", response_model=list[IngestionRunOut], operation_id="listIngestionRuns")
+def list_ingestion_runs(
+    source_id: str, limit: int = Query(50, ge=1, le=200), session: Session = SessionDep
+) -> list[IngestionRunOut]:
+    """Every ingestion run of a source, newest first, with content and raw hashes: the audit
+    trail behind the published state (raw bytes are kept per snapshot)."""
+    if session.get(Source, source_id) is None:
+        raise ApiError("NOT_FOUND", f"Unknown source '{source_id}'", status=404)
+    runs = session.scalars(
+        select(IngestionRun)
+        .where(IngestionRun.source_id == source_id)
+        .order_by(IngestionRun.started_at.desc())
+        .limit(limit)
+    ).all()
+    return [
+        IngestionRunOut(
+            run_id=str(r.run_id),
+            status=r.status.value,
+            dataset_ref=r.dataset_ref,
+            adapter_version=r.adapter_version,
+            transformation_version=r.transformation_version,
+            code_version=r.code_version,
+            triggered_by=r.triggered_by,
+            started_at=r.started_at.isoformat(),
+            finished_at=r.finished_at.isoformat() if r.finished_at else None,
+            records_read=r.records_read,
+            records_loaded=r.records_loaded,
+            records_quarantined=r.records_quarantined,
+            content_sha256=(r.metrics_json or {}).get("content_sha256"),
+            raw_sha256=(r.metrics_json or {}).get("raw_sha256") or {},
+            superseded_snapshots=(r.metrics_json or {}).get("superseded_snapshots") or [],
+            quarantine_reasons=(r.metrics_json or {}).get("quarantine_reasons") or {},
+            captures=(r.metrics_json or {}).get("captures"),
+            captures_failed=(r.metrics_json or {}).get("captures_failed"),
+            error_message=r.error_message,
+        )
+        for r in runs
+    ]
 
 
 @router.get("/indicators", response_model=IndicatorList, operation_id="listIndicators")

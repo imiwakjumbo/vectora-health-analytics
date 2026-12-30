@@ -188,6 +188,11 @@ def test_indicator_catalog_carries_source_and_nation(client):
     assert {s["source_id"] for s in sources} >= {"TEST_SRC"} and sources[0]["license_code"]
     snaps = client.get("/api/v1/sources/TEST_SRC/snapshots").json()
     assert snaps["items"] and snaps["items"][0]["raw_sha256"] and len(snaps["items"][0]["raw_sha256"]) == 64
+    runs = client.get("/api/v1/sources/TEST_SRC/runs").json()
+    assert runs and runs[0]["status"] == "succeeded" and len(runs[0]["content_sha256"]) == 64
+    assert runs[0]["transformation_version"] and runs[0]["code_version"] and runs[0]["raw_sha256"]
+    assert client.get("/api/v1/sources/NOPE/runs").status_code == 404
+    assert client.get("/api/v1/sources/TEST_SRC/runs?limit=0").status_code == 422
 
 
 def test_geographies_and_terminated_codes(client):

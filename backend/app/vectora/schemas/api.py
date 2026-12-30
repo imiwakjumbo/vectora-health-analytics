@@ -154,6 +154,28 @@ class ObservationList(Paged):
     items: list[ObservationOut]
 
 
+class IngestionRunOut(BaseModel):
+    run_id: str
+    status: str
+    dataset_ref: str | None
+    adapter_version: str | None
+    transformation_version: str | None
+    code_version: str | None
+    triggered_by: str | None
+    started_at: str
+    finished_at: str | None
+    records_read: int | None
+    records_loaded: int | None
+    records_quarantined: int | None
+    content_sha256: str | None
+    raw_sha256: dict[str, str | None]
+    superseded_snapshots: list[str]
+    quarantine_reasons: dict[str, int]
+    captures: int | None
+    captures_failed: int | None
+    error_message: str | None
+
+
 class SnapshotOut(BaseModel):
     snapshot_id: str
     source_id: str
