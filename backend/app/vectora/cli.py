@@ -232,8 +232,8 @@ def release_manifest() -> dict[str, object]:
         "code_version": __version__,
         "python": platform.python_version(),
         "method_versions": dict(METHOD_VERSIONS),
-        "commit_hashes": {
-            "openapi_schema": sha256_file("data/schemas/openapi.json"),
+        "file_digests": {
+            "openapi_contract": sha256_file("data/schemas/openapi.json"),
             "backend_lock_full": sha256_file("backend/requirements.lock.txt"),
             "backend_lock_production": sha256_file("backend/requirements.prod.lock.txt"),
             "frontend_lock": sha256_file("frontend/package-lock.json"),

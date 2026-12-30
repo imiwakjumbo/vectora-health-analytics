@@ -1,0 +1,12 @@
+# gitleaks configuration (used by CI and by `gitleaks detect` on a checkout).
+[extend]
+# the default rule set stays in force; only the explicit exceptions below are added
+useDefault = true
+
+[allowlist]
+description = "false positives reviewed by the maintainers"
+paths = [
+  # release manifest: sha256 digests of committed files and of the ingested data captures;
+  # they identify bytes and are not credentials
+  '''data/docs/release_manifest\.json''',
+]

@@ -59,6 +59,9 @@ so the code was reviewed manually against the items below; most of them are enfo
   type-aware rules (an ESLint 9 pin is recorded in `docs/adr/0004-eslint-9.md`).
 - Lockfiles are regenerated with `uv pip compile pyproject.toml --extra dev --no-header
   --no-annotate` (full) and without `--extra dev` (production).
+- Secret scanning: gitleaks (default rules) over the full history on every push. One reviewed
+  exception exists in `.gitleaks.toml`: `data/docs/release_manifest.json`, whose sha256 digests
+  of committed files trigger the generic rule while being identifiers, not credentials.
 
 ## Data and privacy
 

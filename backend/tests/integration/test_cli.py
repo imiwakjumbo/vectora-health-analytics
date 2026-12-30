@@ -101,11 +101,11 @@ def test_release_manifest_ties_the_published_code_to_the_dataset_hashes(cli, tmp
     assert code == 0 and "release manifest" in stdout
     manifest = json.loads(out.read_text())
     assert manifest["code_version"] == __version__ and manifest["project"] == "VECTORA"
-    hashes = manifest["commit_hashes"]
+    hashes = manifest["file_digests"]
     # every hash is a real sha256 of a committed file and matches an independent computation
     repo = Path(__file__).resolve().parents[3]
     for key, rel in {
-        "openapi_schema": "data/schemas/openapi.json",
+        "openapi_contract": "data/schemas/openapi.json",
         "backend_lock_full": "backend/requirements.lock.txt",
         "backend_lock_production": "backend/requirements.prod.lock.txt",
         "frontend_lock": "frontend/package-lock.json",

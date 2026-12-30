@@ -8,8 +8,8 @@
     "association": "stat-1.0",
     "forecast": "fc-1.0"
   },
-  "commit_hashes": {
-    "openapi_schema": "ec836749f9c431de4103b4065bd0473a2f926c65c05b1b6807c88f4b623abd76",
+  "file_digests": {
+    "openapi_contract": "ec836749f9c431de4103b4065bd0473a2f926c65c05b1b6807c88f4b623abd76",
     "backend_lock_full": "5d835e8912f584a06e6156005cbde954ee31864da8f06857ebc877f537319531",
     "backend_lock_production": "01e691ec0495f3c4312bf190cb477aae0b9a9c4f4e2da49a2beda409b1b2b15d",
     "frontend_lock": "f1a493c4e1db390306cd9e7303565698793f3eb8df2ba3ae780101e014f09d5d",
