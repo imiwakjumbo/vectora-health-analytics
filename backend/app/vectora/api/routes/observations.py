@@ -3,7 +3,7 @@ serialise; every number comes from the analytics service or the database."""
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
 from typing import Any
 
 from fastapi import APIRouter, Query
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from vectora.api.app import RateLimitDep, SessionDep, pagination_meta, require_pagination
 from vectora.api.errors import ApiError
+from vectora.api.validation import INDICATOR_PATTERN, require_known_geographies
 from vectora.config import get_settings
 from vectora.db.models import Geography, Observation
 from vectora.enums import GeoType, ObservationStatus
@@ -27,18 +28,6 @@ from vectora.services.analytics_service import (
 
 router = APIRouter(tags=["observations"])
 
-_INDICATOR_PATTERN = r"^[A-Z_]+:[A-Za-z0-9_.\-]+$"
-
-
-def _validated_geo_codes(session: Session, codes: list[str]) -> list[str]:
-    known = set(session.execute(select(Geography.geo_code).where(Geography.geo_code.in_(codes))).scalars().all())
-    unknown = [c for c in codes if c not in known]
-    if unknown:
-        raise ApiError(
-            "VALIDATION_ERROR", f"Unknown geography code(s): {unknown[:5]}", details={"unknown": unknown[:20]}
-        )
-    return codes
-
 
 @router.get(
     "/observations",
@@ -49,7 +38,7 @@ def _validated_geo_codes(session: Session, codes: list[str]) -> list[str]:
     ),
 )
 def list_observations(
-    indicator_id: str = Query(..., pattern=_INDICATOR_PATTERN, description="e.g. OHID_FINGERTIPS:90366"),
+    indicator_id: str = Query(..., pattern=INDICATOR_PATTERN, description="e.g. OHID_FINGERTIPS:90366"),
     geo_code: str | None = Query(None, max_length=12),
     geo_codes: str | None = Query(None, description="comma-separated codes, max 25"),
     nation: str | None = Query(None, pattern=r"^[EWSNK]9\d{7}$"),
@@ -76,7 +65,7 @@ def list_observations(
     if len(codes) > 25:
         raise ApiError("QUERY_TOO_LARGE", "At most 25 geography codes per request")
     if codes:
-        _validated_geo_codes(session, codes)
+        require_known_geographies(session, codes)
     try:
         indicator_meta(session, indicator_id)
     except KeyError:
@@ -99,7 +88,9 @@ def list_observations(
     max_rows = get_settings().max_observation_rows
     all_count = len(session.execute(stmt.limit(max_rows + 1)).scalars().all())
     if all_count > max_rows:
-        raise ApiError("QUERY_TOO_LARGE", f"Result exceeds {max_rows} rows; narrow the filters", {"max_rows": max_rows})
+        raise ApiError(
+            "QUERY_TOO_LARGE", f"Result exceeds {max_rows} rows; narrow the filters", details={"max_rows": max_rows}
+        )
     rows = session.execute(stmt.offset((page - 1) * page_size).limit(page_size)).scalars().all()
     snaps = queries.snapshot_refs(session, sorted({o.snapshot_id for o in rows}))
     items = [
@@ -147,14 +138,14 @@ def list_observations(
     dependencies=[RateLimitDep],
 )
 def trend(
-    indicator_id: str = Query(..., pattern=_INDICATOR_PATTERN),
+    indicator_id: str = Query(..., pattern=INDICATOR_PATTERN),
     geo_code: str = Query(..., max_length=12),
     sex: str | None = Query(None, max_length=32),
     age_group: str | None = Query(None, max_length=32),
     period_range: int | None = Query(None, ge=1, le=10, description="omit for the indicator's dominant range"),
     session: Session = SessionDep,
 ) -> dict[str, Any]:
-    _validated_geo_codes(session, [geo_code])
+    require_known_geographies(session, [geo_code])
     try:
         return trend_result(session, indicator_id, geo_code, sex=sex, age_group=age_group, period_range=period_range)
     except LookupError:
@@ -170,7 +161,7 @@ def trend(
     dependencies=[RateLimitDep],
 )
 def trend_multi(
-    indicator_id: str = Query(..., pattern=_INDICATOR_PATTERN),
+    indicator_id: str = Query(..., pattern=INDICATOR_PATTERN),
     geo_codes: str = Query(..., description="comma-separated GSS codes, max 12"),
     sex: str | None = Query(None, max_length=32),
     age_group: str | None = Query(None, max_length=32),
@@ -180,7 +171,7 @@ def trend_multi(
     codes = [c.strip() for c in geo_codes.split(",") if c.strip()]
     if not 1 <= len(codes) <= 12:
         raise ApiError("VALIDATION_ERROR", "Provide between 1 and 12 geography codes")
-    _validated_geo_codes(session, codes)
+    require_known_geographies(session, codes)
     sex = sex or default_dimension(session, indicator_id)[0]
     age_group = age_group or default_dimension(session, indicator_id)[1]
     period_range = period_range or default_range(session, indicator_id)
@@ -228,7 +219,7 @@ def trend_multi(
     dependencies=[RateLimitDep],
 )
 def compare(
-    indicator_id: str = Query(..., pattern=_INDICATOR_PATTERN),
+    indicator_id: str = Query(..., pattern=INDICATOR_PATTERN),
     period_start: int = Query(..., ge=1900, le=2100),
     period_range: int | None = Query(None, ge=1, le=10),
     nation: str = Query("E92000001", pattern=r"^[EWSN]9\d{7}$"),
@@ -267,7 +258,7 @@ def compare(
     summary="Coverage and missingness (per period matrix available with matrix=true)",
 )
 def coverage(
-    indicator_id: str = Query(..., pattern=_INDICATOR_PATTERN),
+    indicator_id: str = Query(..., pattern=INDICATOR_PATTERN),
     nation: str | None = Query(None, pattern=r"^[EWSNK]9\d{7}$"),
     matrix: bool = Query(False, description="include area x period status matrix"),
     session: Session = SessionDep,
@@ -283,17 +274,40 @@ def coverage(
     ]
     out: list[CoverageOut] = []
     for c in rows:
-        per_period: list[dict[str, Any]] | None = None
+        per_period: dict[str, Any] | None = None
         if matrix and c.geo_type == GeoType.upper_tier_la:
             stmt = queries.observations_query(
                 session, indicator_id, nation=c.nation_code, period_range=c.period_range_years, exclude_terminated=False
             )
+            cells = session.execute(
+                stmt.with_only_columns(Observation.geo_code, Observation.period_start_year, Observation.status)
+            ).all()
+            by_area: dict[str, dict[int, str]] = defaultdict(dict)
             counts: Counter[tuple[int, str]] = Counter()
-            for o in session.execute(
-                stmt.with_only_columns(Observation.period_start_year, Observation.status, Observation.geo_code)
-            ).all():
-                counts[(o[0], o[1].value if hasattr(o[1], "value") else str(o[1]))] += 1
-            per_period = [{"period_start_year": yr, "status": st, "areas": n} for (yr, st), n in sorted(counts.items())]
+            for geo, year, status in cells:
+                status_value = status.value if hasattr(status, "value") else str(status)
+                by_area[geo][int(year)] = status_value
+                counts[(int(year), status_value)] += 1
+            periods = sorted({year for year, _ in counts})
+            names = dict(
+                session.execute(
+                    select(Geography.geo_code, Geography.geo_name).where(Geography.geo_code.in_(by_area))
+                ).all()
+            )
+            per_period = {
+                "kind": "area_by_period",
+                "periods": periods,
+                # areas per (period, status): the missingness picture across time
+                "cells": [
+                    {"period_start_year": year, "status": status, "areas": n}
+                    for (year, status), n in sorted(counts.items())
+                ],
+                # one row per area, statuses aligned with `periods` (None = no row for that period)
+                "rows": [
+                    {"geo_code": g, "geo_name": names.get(g, g), "statuses": [by_area[g].get(p) for p in periods]}
+                    for g in sorted(by_area)
+                ],
+            }
         out.append(
             CoverageOut(
                 indicator_id=c.indicator_id,

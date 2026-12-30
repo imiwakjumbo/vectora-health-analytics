@@ -12,12 +12,11 @@ from sqlalchemy.orm import Session
 from vectora import __version__
 from vectora.api.app import SessionDep
 from vectora.api.errors import ApiError
+from vectora.api.validation import INDICATOR_PATTERN, require_known_geographies
 from vectora.schemas.api import ExportManifestOut
 from vectora.services import exports
 
 router = APIRouter(tags=["exports"])
-
-_INDICATOR_PATTERN = r"^[A-Z_]+:[A-Za-z0-9_.\-]+$"
 
 
 def _respond(session: Session, content: bytes, meta: dict[str, Any], filename: str) -> Response:
@@ -37,7 +36,7 @@ def _respond(session: Session, content: bytes, meta: dict[str, Any], filename: s
     "/exports/observations.csv", operation_id="exportObservations", summary="Export observations as CSV (+manifest)"
 )
 def export_observations(
-    indicator_id: str = Query(..., pattern=_INDICATOR_PATTERN),
+    indicator_id: str = Query(..., pattern=INDICATOR_PATTERN),
     geo_codes: str | None = Query(None),
     sex: str | None = Query(None, max_length=32),
     age_group: str | None = Query(None, max_length=32),
@@ -49,6 +48,8 @@ def export_observations(
     codes = [c.strip() for c in geo_codes.split(",") if c.strip()] if geo_codes else None
     if codes and len(codes) > 25:
         raise ApiError("QUERY_TOO_LARGE", "At most 25 geography codes per export")
+    if codes:
+        require_known_geographies(session, codes)
     content, meta = exports.export_observations(
         session, indicator_id, codes, sex, age_group, period_range, year_from, year_to
     )
@@ -57,13 +58,14 @@ def export_observations(
 
 @router.get("/exports/trend.csv", operation_id="exportTrend", summary="Export one area time series (+statistics)")
 def export_trend(
-    indicator_id: str = Query(..., pattern=_INDICATOR_PATTERN),
+    indicator_id: str = Query(..., pattern=INDICATOR_PATTERN),
     geo_code: str = Query(..., max_length=12),
     sex: str | None = Query(None, max_length=32),
     age_group: str | None = Query(None, max_length=32),
     period_range: int | None = Query(None, ge=1, le=10),
     session: Session = SessionDep,
 ) -> Response:
+    require_known_geographies(session, [geo_code])
     content, meta = exports.export_trend(session, indicator_id, geo_code, sex, age_group, period_range)
     return _respond(session, content, meta, f"vectora_trend_{indicator_id.replace(':', '_')}_{geo_code}.csv")
 
@@ -74,7 +76,7 @@ def export_trend(
     summary="Export one-period cross-area values (+ranks, notes)",
 )
 def export_comparison(
-    indicator_id: str = Query(..., pattern=_INDICATOR_PATTERN),
+    indicator_id: str = Query(..., pattern=INDICATOR_PATTERN),
     period_start: int = Query(..., ge=1900, le=2100),
     period_range: int | None = Query(None, ge=1, le=10),
     nation: str = Query("E92000001", pattern=r"^[EWSN]9\d{7}$"),
@@ -90,8 +92,8 @@ def export_comparison(
     "/exports/association.csv", operation_id="exportAssociation", summary="Export paired area values (+statistics)"
 )
 def export_association(
-    indicator_x: str = Query(..., pattern=_INDICATOR_PATTERN),
-    indicator_y: str = Query(..., pattern=_INDICATOR_PATTERN),
+    indicator_x: str = Query(..., pattern=INDICATOR_PATTERN),
+    indicator_y: str = Query(..., pattern=INDICATOR_PATTERN),
     period_start: int = Query(..., ge=1900, le=2100),
     period_range: int | None = Query(None, ge=1, le=10),
     nation: str = Query("E92000001", pattern=r"^[EWSN]9\d{7}$"),
@@ -114,7 +116,7 @@ def export_forecasts(
     "/exports/coverage.csv", operation_id="exportCoverage", summary="Export coverage statistics for one indicator"
 )
 def export_coverage(
-    indicator_id: str = Query(..., pattern=_INDICATOR_PATTERN),
+    indicator_id: str = Query(..., pattern=INDICATOR_PATTERN),
     session: Session = SessionDep,
 ) -> Response:
     content, meta = exports.export_coverage(session, indicator_id)

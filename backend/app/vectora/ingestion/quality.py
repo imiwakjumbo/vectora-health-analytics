@@ -128,14 +128,16 @@ def validate_records(
         valid.append(r)
 
     findings: list[Finding] = []
-    for (code, iid, geo), n in sorted(counts.items()):
+    for (check_code, indicator_id, geo_code), n in sorted(
+        counts.items(), key=lambda kv: (kv[0][0], kv[0][1] or "", kv[0][2] or "")
+    ):
         findings.append(
             Finding(
-                check_code=code,
-                severity=CHECK_CODES[code],
+                check_code=check_code,
+                severity=CHECK_CODES[check_code],
                 affected_count=n,
-                indicator_id=iid,
-                geo_code=geo,
+                indicator_id=indicator_id,
+                geo_code=geo_code,
             )
         )
     if status_counts.get("suppressed"):

@@ -6,14 +6,13 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from vectora.db.models import ForecastRun, Observation
 from vectora.enums import ObservationStatus
 from vectora.logging import get_logger
 from vectora.services import analytics_service as A
-from vectora.services import queries
 
 logger = get_logger("vectora.batch")
 
@@ -55,8 +54,7 @@ def run_all_forecasts(session: Session, indicator_ids: list[str] | None = None) 
     summary = {
         "evaluated": evaluated,
         "by_decision": dict(decisions),
-        "promoted_runs": queries.forecast_runs(session)
-        and [
+        "promoted_runs": [
             {
                 "indicator_id": r.indicator_id,
                 "geo_code": r.geo_code,
@@ -70,6 +68,39 @@ def run_all_forecasts(session: Session, indicator_ids: list[str] | None = None) 
     }
     logger.info("forecast batch complete", extra={"status": summary["by_decision"]})
     return summary
+
+
+def run_headline_analyses(session: Session) -> dict[str, Any]:
+    """Persist provenance records (analysis_run rows) for the headline analyses served by the
+    API: the national-level trend of every indicator that has national rows, and a
+    cross-area comparison at the latest observed period. GET requests never write;
+    the CLI runs this offline so the audit trail exists without per-request writes."""
+    persisted: Counter[str] = Counter()
+    series = session.execute(
+        select(Observation.indicator_id, Observation.geo_code, Observation.sex, Observation.age_group)
+        .where(Observation.geo_code == Observation.nation_code, Observation.status == ObservationStatus.observed)
+        .distinct()
+    ).all()
+    for indicator_id, geo_code, sex, age_group in sorted(set(series)):
+        try:
+            A.trend_result(session, indicator_id, geo_code, sex=sex, age_group=age_group, persist=True)
+            persisted["trend"] += 1
+        except Exception as exc:  # a headline record must never block the batch
+            logger.warning("headline trend failed", extra={"indicator": indicator_id, "status": repr(exc)[:200]})
+    latest = session.execute(
+        select(Observation.indicator_id, func.max(Observation.period_start_year))
+        .where(Observation.geo_code != Observation.nation_code, Observation.status == ObservationStatus.observed)
+        .group_by(Observation.indicator_id)
+    ).all()
+    for indicator_id, year in sorted(latest):
+        try:
+            A.comparison_result(session, indicator_id, period_start=int(year), persist=True)
+            persisted["comparison"] += 1
+        except Exception as exc:
+            logger.warning("headline comparison failed", extra={"indicator": indicator_id, "status": repr(exc)[:200]})
+    session.flush()
+    logger.info("headline analyses persisted", extra={"status": dict(persisted)})
+    return {"persisted": dict(persisted)}
 
 
 def headline_stats(session: Session) -> dict[str, Any]:

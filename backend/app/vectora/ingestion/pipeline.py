@@ -22,12 +22,11 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from vectora import __version__
-from vectora.adapters.base import RawCapture, SourceAdapter, build_client
+from vectora.adapters.base import ClientLike, RawCapture, SourceAdapter, build_client
 from vectora.db.models import DataQualityFinding, Geography, IngestionRun, SourceSnapshot
 from vectora.enums import GeoType, RunStatus, Severity
 from vectora.ingestion import TRANSFORMATION_VERSION
@@ -76,7 +75,7 @@ def run_ingestion(
     *,
     raw_dir: Path,
     triggered_by: str = "cli",
-    client: httpx.Client | None = None,
+    client: ClientLike | None = None,
     compute_cov: bool = True,
 ) -> IngestionRun:
     t0 = datetime.now(UTC)

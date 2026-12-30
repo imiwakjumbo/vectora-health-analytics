@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter
 from sqlalchemy import func, select
@@ -29,7 +29,7 @@ def readiness(session: Session = SessionDep) -> Readiness:
     settings = get_settings()
     db = ping(settings.database_url)
     checks: dict[str, Any] = {"database_reachable": bool(db.get("ok"))}
-    status = "ok"
+    status: Literal["ok", "degraded"] = "ok"
     if db.get("ok"):
         try:
             checks["observations"] = int(session.execute(select(func.count()).select_from(Observation)).scalar_one())

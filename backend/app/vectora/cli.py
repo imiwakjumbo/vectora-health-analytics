@@ -126,8 +126,9 @@ def cmd_status(args: argparse.Namespace) -> int:
 
 
 def cmd_analyze(args: argparse.Namespace) -> int:
-    """Offline batch analytics: recompute coverage, evaluate every annual series for forecast
-    eligibility/backtests and persist the results (served read-only by the API)."""
+    """Offline batch analytics: recompute coverage, persist headline analysis records
+    (provenance), evaluate every annual series for forecast eligibility/backtests and
+    persist the results (served read-only by the API)."""
     import json as _json
 
     from vectora.ingestion.coverage import compute_coverage
@@ -136,7 +137,9 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     factory = get_session_factory()
     with factory() as session, session.begin():
         compute_coverage(session, None)
+        headline = batch.run_headline_analyses(session)
         summary = batch.run_all_forecasts(session, args.indicators or None)
+        summary["headline_analyses"] = headline
     print(_json.dumps(summary, indent=2, default=str))
     return 0
 

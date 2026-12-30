@@ -25,9 +25,7 @@ import zipfile
 from datetime import date, datetime
 from typing import Any
 
-import httpx
-
-from vectora.adapters.base import RawCapture, request_raw
+from vectora.adapters.base import ClientLike, RawCapture, request_raw
 
 csv.field_size_limit(10**9)
 
@@ -146,7 +144,7 @@ class ONSGeographyAdapter:
     def indicator_metadata(self, captures: list[RawCapture] | None = None) -> list[Any]:
         return []
 
-    def fetch(self, client: httpx.Client) -> list[RawCapture]:
+    def fetch(self, client: ClientLike) -> list[RawCapture]:
         captures: list[RawCapture] = []
         for key in REGISTERS:
             service = REGISTERS[key][0]
@@ -198,6 +196,7 @@ class ONSGeographyAdapter:
                 a = f["attributes"]
                 code, name = a[code_field], a[name_field]
                 nation = NATION_BY_PREFIX.get(code[:1], "K02000001")
+                parent: str | None
                 if key == "ctyua":
                     geo_type, parent = "upper_tier_la", nation
                 elif key == "lad":

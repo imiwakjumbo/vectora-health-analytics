@@ -23,10 +23,9 @@ import io
 import json
 from typing import Any
 
-import httpx
-
 from vectora.adapters.base import (
     CanonicalRecord,
+    ClientLike,
     IndicatorMeta,
     Period,
     RawCapture,
@@ -134,7 +133,7 @@ class ONSPopulationAdapter:
     def indicator_metadata(self, captures: list[RawCapture] | None = None) -> list[IndicatorMeta]:
         return list(INDICATORS.values())
 
-    def fetch(self, client: httpx.Client) -> list[RawCapture]:
+    def fetch(self, client: ClientLike) -> list[RawCapture]:
         caps: list[RawCapture] = []
         meta_cap = request_raw(
             client,
@@ -204,9 +203,9 @@ class ONSPopulationAdapter:
             names.setdefault(code, row["Geography"])
         self.last_parse_stats["geos"] = len({k[0] for k in acc})
         records: list[CanonicalRecord] = []
-        for (code, year, sex), bands in sorted(acc.items()):
+        for (code, year_key, sex), bands in sorted(acc.items()):
             nation = NATION_BY_PREFIX.get(code[:1], "E92000001")
-            period = Period(int(year), int(year), year, "calendar", 1)
+            period = Period(int(year_key), int(year_key), year_key, "calendar", 1)
             geo_name = names.get(code, code)
             for band in AGE_GROUPS:
                 records.append(
@@ -254,5 +253,7 @@ class ONSPopulationAdapter:
         self.last_parse_stats["rows_kept"] = len(records)
         return records
 
+    last_parse_stats: dict[str, Any]
+
     def __init__(self) -> None:
-        self.last_parse_stats: dict[str, Any] = {}
+        self.last_parse_stats = {}

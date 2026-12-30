@@ -14,10 +14,9 @@ from __future__ import annotations
 import json
 from typing import Any
 
-import httpx
-
 from vectora.adapters.base import (
     CanonicalRecord,
+    ClientLike,
     IndicatorMeta,
     Period,
     RawCapture,
@@ -81,7 +80,7 @@ ISO2_TO_ISO3 = {
 
 
 def _meta(code: str, **kw: Any) -> IndicatorMeta:
-    common = {
+    common: dict[str, Any] = {
         "source_code": "WB_WDI",
         "source_indicator_code": code,
         "year_type": "Calendar",
@@ -216,7 +215,7 @@ class WorldBankAdapter:
             for iso3, name in COUNTRIES.items()
         ]
 
-    def fetch(self, client: httpx.Client) -> list[RawCapture]:
+    def fetch(self, client: ClientLike) -> list[RawCapture]:
         caps: list[RawCapture] = []
         iso2 = list(ISO2_TO_ISO3)
         chunks = [iso2[i : i + CHUNK] for i in range(0, len(iso2), CHUNK)]

@@ -119,14 +119,14 @@ def default_range(session: Session, indicator_id: str) -> int:
     return int(row[0]) if row else 1
 
 
-def dimensions_available(session: Session, indicator_id: str) -> dict[str, list[str]]:
+def dimensions_available(session: Session, indicator_id: str) -> dict[str, Any]:
     rows = session.execute(
         select(Observation.sex, Observation.age_group).where(Observation.indicator_id == indicator_id).distinct()
     ).all()
     sexes = sorted({r[0] for r in rows})
     ages = sorted({r[1] for r in rows})
     pairs = sorted({(r[0], r[1]) for r in rows})
-    return {"sex": sexes, "age_group": ages, "pairs": [list(p) for p in pairs]}
+    return {"sex": sexes, "age_group": ages, "pairs": [[str(a), str(b)] for a, b in pairs]}
 
 
 def default_dimension(session: Session, indicator_id: str) -> tuple[str, str]:
@@ -270,7 +270,7 @@ def comparison_result(
         ),
     )
     names = dict(session.execute(select(Geography.geo_code, Geography.geo_name)).all())
-    areas = [
+    areas: list[dict[str, Any]] = [
         {
             "geo_code": o.geo_code,
             "geo_name": names.get(o.geo_code, o.geo_code),
@@ -403,8 +403,8 @@ def association_result(
             year_to=period_start,
         ),
     )
-    vx = {o.geo_code: float(o.value) for o in rows_x if o.status == ObservationStatus.observed}
-    vy = {o.geo_code: float(o.value) for o in rows_y if o.status == ObservationStatus.observed}
+    vx = {o.geo_code: float(o.value) for o in rows_x if o.status == ObservationStatus.observed and o.value is not None}
+    vy = {o.geo_code: float(o.value) for o in rows_y if o.status == ObservationStatus.observed and o.value is not None}
     common = sorted(set(vx) & set(vy))
     names = dict(session.execute(select(Geography.geo_code, Geography.geo_name)).all())
     pairs = [{"geo_code": g, "geo_name": names.get(g, g), "x": vx[g], "y": vy[g]} for g in common]
@@ -475,7 +475,7 @@ def forecast_evaluate(
         ),
     )
     years = [o.period_start_year for o in rows if o.status == ObservationStatus.observed]
-    values = [float(o.value) for o in rows if o.status == ObservationStatus.observed]
+    values = [float(o.value) for o in rows if o.status == ObservationStatus.observed and o.value is not None]
     versions = {o.indicator_version for o in rows}
     ranges = sorted({o.period_range_years for o in rows})
     elig = forecasting.eligibility(
@@ -515,8 +515,8 @@ def forecast_evaluate(
                 + ". Descriptive statistics remain available.",
             ],
         }
-        bt = {"folds": [], "metrics": {}, "rule": {}}
-        metrics = {"baseline": {}, "candidate": {}}
+        bt: dict[str, Any] = {"folds": [], "metrics": {}, "rule": {}}
+        metrics: dict[str, Any] = {"baseline": {}, "candidate": {}}
         fc = None
     else:
         bt = forecasting.backtest(years, values, elig["thresholds"])
@@ -585,12 +585,12 @@ def forecast_evaluate(
 
 
 def forecast_summary(session: Session) -> dict[str, Any]:
+    # counts are exact aggregates over every run; only the sample lists are bounded
+    counts = session.execute(select(ForecastRun.decision, func.count()).group_by(ForecastRun.decision)).all()
+    by_decision = {str(k): int(v) for k, v in counts}
     runs = queries.forecast_runs(session)
-    by_decision: dict[str, int] = {}
-    for r in runs:
-        by_decision[r.decision] = by_decision.get(r.decision, 0) + 1
     return {
-        "total_runs": len(runs),
+        "total_runs": sum(by_decision.values()),
         "by_decision": by_decision,
         "promoted": [_forecast_envelope(r) for r in runs if r.decision == "promoted"][:50],
         "sample_rejected": [_forecast_envelope(r) for r in runs if r.decision == "rejected"][:10],

@@ -37,8 +37,11 @@ class Health(BaseModel):
     environment: str
 
 
-class Readiness(Health):
+class Readiness(BaseModel):
     status: Literal["ok", "degraded"]
+    service: str = "vectora-api"
+    version: str
+    environment: str
     database: dict[str, Any]
     checks: dict[str, Any]
 
@@ -184,7 +187,7 @@ class CoverageOut(BaseModel):
     first_period_start: int | None
     last_period_start: int | None
     n_periods: int
-    matrix: list[dict[str, Any]] | None = None
+    matrix: dict[str, Any] | None = None  # {kind, periods, cells, rows} when requested
 
 
 class FindingOut(BaseModel):

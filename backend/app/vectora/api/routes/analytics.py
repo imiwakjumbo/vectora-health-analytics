@@ -3,6 +3,7 @@ the international (World Bank) view - kept separate from UK local series."""
 
 from __future__ import annotations
 
+from collections import defaultdict
 from typing import Any
 
 from fastapi import APIRouter, Query
@@ -13,7 +14,9 @@ from vectora import __version__
 from vectora.analytics.methods import METHOD_VERSIONS
 from vectora.api.app import AdminDep, RateLimitDep, SessionDep
 from vectora.api.errors import ApiError
-from vectora.db.models import ForecastRun, Geography, Observation
+from vectora.api.validation import INDICATOR_ID_RE as _INDICATOR_RE
+from vectora.api.validation import INDICATOR_PATTERN as _INDICATOR_PATTERN
+from vectora.db.models import ForecastRun, Geography, IndicatorVersion, Nation, Observation
 from vectora.enums import GeoType, ObservationStatus
 from vectora.services import queries
 from vectora.services.analytics_service import (
@@ -27,8 +30,6 @@ from vectora.services.analytics_service import (
 from vectora.services.batch import headline_stats
 
 router = APIRouter(tags=["analytics"])
-
-_INDICATOR_PATTERN = r"^[A-Z_]+:[A-Za-z0-9_.\-]+$"
 
 
 @router.get(
@@ -140,6 +141,8 @@ def evaluate_forecast(
     indicator_id, geo_code = payload.get("indicator_id", ""), payload.get("geo_code", "")
     if not indicator_id or not geo_code:
         raise ApiError("VALIDATION_ERROR", "indicator_id and geo_code required")
+    if not _INDICATOR_RE.match(indicator_id) or any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in geo_code):
+        raise ApiError("VALIDATION_ERROR", "indicator_id must be SOURCE:code; geo_code must be a GSS or ISO3 code")
     try:
         return forecast_evaluate(
             session, indicator_id, geo_code, sex=payload.get("sex") or None, age_group=payload.get("age_group") or None
@@ -250,12 +253,30 @@ def methods() -> dict[str, Any]:
 )
 def uk_coverage(session: Session = SessionDep) -> dict[str, Any]:
     stats = headline_stats(session)
+    # derived from the registry, never hard-coded: national-level rows (geo_code = nation) per source
+    rows = session.execute(
+        select(Observation.nation_code, IndicatorVersion.source_code, IndicatorVersion.indicator_id)
+        .join(
+            IndicatorVersion,
+            (IndicatorVersion.indicator_id == Observation.indicator_id)
+            & (IndicatorVersion.version == Observation.indicator_version),
+        )
+        .where(Observation.status == ObservationStatus.observed, Observation.geo_code == Observation.nation_code)
+        .distinct()
+    ).all()
+    by_nation: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    for nation_code, source_code, indicator_id in rows:
+        by_nation[nation_code][source_code].add(indicator_id)
     per_source = {
-        "E92000001": ["OHID_FINGERTIPS (13 PHOF indicators)", "ONS_MYE (population)"],
-        "W92000004": ["STATSWALES (population)", "ONS_MYE (population)"],
-        "S92000003": ["PHS_SCOT (population, alcohol-related stays EASR, cancer mortality EASR)"],
-        "N92000002": [],
+        nation_code: [
+            f"{source_code} ({len(indicators)} indicator{'s' if len(indicators) != 1 else ''})"
+            for source_code, indicators in sorted(sources.items())
+        ]
+        for nation_code, sources in sorted(by_nation.items())
     }
+    uk_nations = session.execute(select(Nation.nation_code).where(Nation.is_uk_aggregate.is_(False))).scalars().all()
+    for nation_code in sorted(uk_nations):  # every nation is listed, even when empty
+        per_source[nation_code] = per_source.get(nation_code, [])
     counts = dict(
         session.execute(
             select(Observation.nation_code, func.count())
@@ -270,6 +291,8 @@ def uk_coverage(session: Session = SessionDep) -> dict[str, Any]:
         "northern_ireland": (
             "No verified programmatic health source (NISRA publishes Excel/PDF; the NISRA data portal exposes no "
             "documented API). Register coverage only; not integrated in this release."
+            if not per_source.get("N92000002")
+            else "Sources with national rows: " + "; ".join(per_source["N92000002"])
         ),
         "statement": "England-only series are never presented as UK-wide.",
     }

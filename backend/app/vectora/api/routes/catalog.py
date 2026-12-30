@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from vectora.api.app import AdminDep, SessionDep, pagination_meta, require_pagination
 from vectora.api.errors import ApiError
+from vectora.api.validation import IndicatorPath
 from vectora.db.models import DataQualityFinding, IndicatorVersion, Source, SourceSnapshot
 from vectora.enums import GeoType
 from vectora.schemas.api import FindingOut, IndicatorList, IndicatorOut, SnapshotList, SnapshotOut, SourceOut
@@ -95,7 +96,7 @@ def list_sources(session: Session = SessionDep) -> list[SourceOut]:
         out.append(
             SourceOut(
                 source_id=s["source_id"],
-                code=row.code,
+                code=(row.code if row is not None else str(s.get("code", s["source_id"]))),
                 name=s["name"],
                 publisher=s["publisher"],
                 license_code=s["license_code"],
@@ -168,7 +169,7 @@ def list_indicators(
     page: int = Query(1, ge=1),
     page_size: int = Query(100, ge=1),
     session: Session = SessionDep,
-) -> IndicatorList:
+) -> dict[str, Any]:
     page, page_size = require_pagination(page, page_size)
     sub = (
         select(IndicatorVersion.indicator_id, func.max(IndicatorVersion.version).label("v"))
@@ -195,10 +196,11 @@ def list_indicators(
     all_rows = session.execute(stmt.order_by(IndicatorVersion.indicator_id)).scalars().all()
     total = len(all_rows)
     rows = all_rows[(page - 1) * page_size : (page - 1) * page_size + page_size]
-    return IndicatorList(
-        pagination=pagination_meta(page, page_size, total),
-        items=[_indicator_out(session, r, with_coverage) for r in rows],
-    )
+    # FastAPI validates the dict against the response_model (IndicatorList)
+    return {
+        "pagination": pagination_meta(page, page_size, total),
+        "items": [_indicator_out(session, r, with_coverage) for r in rows],
+    }
 
 
 @router.get(
@@ -207,7 +209,7 @@ def list_indicators(
     operation_id="getIndicator",
     description="Indicator definition (indicator_id is 'SOURCE:code', e.g. OHID_FINGERTIPS:90366)",
 )
-def get_indicator(indicator_id: str, session: Session = SessionDep) -> IndicatorOut:
+def get_indicator(indicator_id: str = IndicatorPath, session: Session = SessionDep) -> dict[str, Any]:
     try:
         row = indicator_meta(session, indicator_id)
     except KeyError:
@@ -218,7 +220,7 @@ def get_indicator(indicator_id: str, session: Session = SessionDep) -> Indicator
 @router.get(
     "/indicators/{indicator_id}/coverage", response_model=list[dict[str, Any]], operation_id="indicatorCoverage"
 )
-def indicator_coverage(indicator_id: str, session: Session = SessionDep) -> list[dict[str, Any]]:
+def indicator_coverage(indicator_id: str = IndicatorPath, session: Session = SessionDep) -> list[dict[str, Any]]:
     try:
         indicator_meta(session, indicator_id)
     except KeyError:
@@ -288,6 +290,8 @@ def list_analyses(
             "indicator_ids": r.indicator_ids,
             "n": r.n,
             "result_sha256": r.result_sha256,
+            "snapshot_refs": r.snapshot_refs_json,
+            "warnings": r.warnings_json,
             "generated_at": r.generated_at.isoformat(),
         }
         for r in session.execute(stmt).scalars().all()

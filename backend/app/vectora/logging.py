@@ -61,8 +61,14 @@ def configure_logging() -> None:
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
+_SAFE_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+
 def set_request_id(request_id: str | None = None) -> str:
-    rid = request_id or uuid.uuid4().hex[:12]
+    """Adopt a client-supplied id only when it is short and inert (it is echoed in a
+    response header and in log lines); anything else is replaced by a generated id."""
+    candidate = (request_id or "").strip()
+    rid = candidate if _SAFE_REQUEST_ID.match(candidate) else uuid.uuid4().hex[:12]
     _request_id.set(rid)
     return rid
 

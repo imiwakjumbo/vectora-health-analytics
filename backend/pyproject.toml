@@ -59,6 +59,7 @@ files = ["app/vectora"]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
 markers = [
+    "contract: API contract tests (need the test database)",
   "integration: requires PostgreSQL (VECTORA_TEST_DATABASE_URL)",
   "live: calls external APIs (VECTORA_LIVE_TESTS=1)",
 ]

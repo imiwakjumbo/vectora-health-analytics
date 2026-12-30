@@ -3,6 +3,7 @@ their own database) and apply a statement timeout so bounded queries stay bounde
 
 from __future__ import annotations
 
+from collections.abc import Generator
 from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine, event, text
@@ -35,7 +36,7 @@ def get_session_factory(url: str | None = None) -> sessionmaker[Session]:
     return sessionmaker(bind=get_engine(url), expire_on_commit=False, autoflush=False)
 
 
-def get_session() -> Session:
+def get_session() -> Generator[Session, None, None]:
     factory = get_session_factory()
     session = factory()
     try:

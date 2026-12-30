@@ -22,10 +22,9 @@ import re
 from pathlib import Path
 from typing import Any
 
-import httpx
-
 from vectora.adapters.base import (
     CanonicalRecord,
+    ClientLike,
     IndicatorMeta,
     Period,
     RawCapture,
@@ -140,7 +139,7 @@ class StatsWalesAdapter:
     def geographies(self, captures: list[RawCapture] | None = None) -> list[dict[str, Any]]:
         return []
 
-    def fetch(self, client: httpx.Client) -> list[RawCapture]:
+    def fetch(self, client: ClientLike) -> list[RawCapture]:
         caps = [
             request_raw(
                 client,
@@ -211,8 +210,8 @@ class StatsWalesAdapter:
             "mapped_areas": len({k[0] for k in acc}),
         }
         out: list[CanonicalRecord] = []
-        for (code, year, sex), bands in sorted(acc.items()):
-            period = Period(int(year), int(year), year, "calendar", 1)
+        for (code, year_key, sex), bands in sorted(acc.items()):
+            period = Period(int(year_key), int(year_key), year_key, "calendar", 1)
             for band in AGE_GROUPS:
                 out.append(
                     CanonicalRecord(

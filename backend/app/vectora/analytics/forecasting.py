@@ -93,10 +93,10 @@ def backtest(years: list[int], values: list[float], thresholds: dict[str, int] |
                 **{k[4:] if k.startswith("max_") else k: v for k, v in leakage.items()},
             }
         )
-    actual = np.array([f["actual"] for f in folds])
+    actuals = np.array([f["actual"] for f in folds])
     metrics = {
-        "baseline": _metrics(actual, np.array([f["naive"] for f in folds])),
-        "candidate": _metrics(actual, np.array([f["drift"] for f in folds])),
+        "baseline": _metrics(actuals, np.array([f["naive"] for f in folds])),
+        "candidate": _metrics(actuals, np.array([f["drift"] for f in folds])),
     }
     wins = sum(1 for f in folds if f["abs_error_drift"] < f["abs_error_naive"])
     beats_aggregate = metrics["candidate"]["mae"] < metrics["baseline"]["mae"]

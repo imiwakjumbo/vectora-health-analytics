@@ -22,10 +22,9 @@ import json
 import re
 from typing import Any
 
-import httpx
-
 from vectora.adapters.base import (
     CanonicalRecord,
+    ClientLike,
     IndicatorMeta,
     Period,
     RawCapture,
@@ -172,8 +171,8 @@ INDICATORS = {
 }
 
 
-def _num(v: str) -> float | None:
-    v = (v or "").strip()
+def _num(v: str | int | float | None) -> float | None:
+    v = str(v).strip() if v is not None else ""
     if v in ("", ":", ":", "-"):
         return None
     try:
@@ -226,7 +225,7 @@ class PHSScotlandAdapter:
     def geographies(self, captures: list[RawCapture] | None = None) -> list[dict[str, Any]]:
         return []
 
-    def fetch(self, client: httpx.Client) -> list[RawCapture]:
+    def fetch(self, client: ClientLike) -> list[RawCapture]:
         caps: list[RawCapture] = []
         for key, (package, _) in PACKAGES.items():
             meta_cap = request_raw(
@@ -320,9 +319,9 @@ class PHSScotlandAdapter:
                 flags[key] = note
         self.last_parse_stats["population"] = {"rows_total": rows, "keys": len(acc), "rows_kept": 0}
         out: list[CanonicalRecord] = []
-        for (code, year, sex), bands in sorted(acc.items()):
-            period = Period(int(year), int(year), year, "calendar", 1)
-            note = flags.get((code, year, sex))
+        for (code, year_key, sex), bands in sorted(acc.items()):
+            period = Period(int(year_key), int(year_key), year_key, "calendar", 1)
+            note = flags.get((code, year_key, sex))
             for band in AGE_GROUPS:
                 out.append(
                     CanonicalRecord(

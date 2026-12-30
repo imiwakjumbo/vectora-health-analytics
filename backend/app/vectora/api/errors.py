@@ -11,9 +11,11 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from vectora.logging import get_logger, redact
+from vectora.services.analytics_service import NotComparableError
 
 logger = get_logger("vectora.api")
 
@@ -95,6 +97,30 @@ def install_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=404,
             content=_envelope(request, "NOT_FOUND", f"Unknown identifier: {exc.args[0] if exc.args else ''}", None),
+        )
+
+    @app.exception_handler(NotComparableError)
+    async def _not_comparable(request: Request, exc: NotComparableError) -> JSONResponse:
+        # the fail-closed gate applies to every endpoint that pairs indicators, exports included
+        return JSONResponse(
+            status_code=409,
+            content=_envelope(
+                request, "NOT_COMPARABLE", "Indicators cannot be compared: " + "; ".join(exc.reasons), exc.detail
+            ),
+        )
+
+    @app.exception_handler(DataError)
+    async def _data_error(request: Request, exc: DataError) -> JSONResponse:
+        # e.g. a NUL byte or malformed byte sequence in a string parameter
+        msg = str(exc.orig) if exc.orig else "invalid text value"
+        return JSONResponse(
+            status_code=422,
+            content=_envelope(
+                request,
+                "VALIDATION_ERROR",
+                "A parameter contains characters the database rejects.",
+                {"detail": msg[:200]},
+            ),
         )
 
     @app.exception_handler(Exception)

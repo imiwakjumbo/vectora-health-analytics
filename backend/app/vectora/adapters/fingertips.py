@@ -22,10 +22,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import httpx
-
 from vectora.adapters.base import (
     CanonicalRecord,
+    ClientLike,
     IndicatorMeta,
     Period,
     RawCapture,
@@ -256,7 +255,7 @@ class FingertipsAdapter:
         return re.sub(r"^[A-Z]\d{2}[a-z]? - ", "", name).strip()
 
     # -------------------------------------------------------------------- fetch
-    def fetch(self, client: httpx.Client) -> list[RawCapture]:
+    def fetch(self, client: ClientLike) -> list[RawCapture]:
         captures: list[RawCapture] = []
         # 1) indicator metadata for the panel (single request)
         ids = ",".join(self.indicator_ids())

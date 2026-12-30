@@ -290,4 +290,5 @@ def load_observations(
 def delete_observations_for_snapshots(session: Session, snapshot_ids: list[Any]) -> int:
     if not snapshot_ids:
         return 0
-    return int(session.execute(delete(Observation).where(Observation.snapshot_id.in_(snapshot_ids))).rowcount)
+    result = session.execute(delete(Observation).where(Observation.snapshot_id.in_(snapshot_ids)))
+    return int(getattr(result, "rowcount", 0) or 0)

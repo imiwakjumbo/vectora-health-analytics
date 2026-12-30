@@ -18,13 +18,14 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from vectora import __version__
 from vectora.api.errors import ApiError, install_handlers
 from vectora.config import get_settings
 from vectora.db.session import get_engine, get_session
 from vectora.logging import configure_logging, get_logger, set_request_id
+from vectora.schemas.api import Pagination
 
 logger = get_logger("vectora.api")
 
@@ -104,8 +105,20 @@ def create_app() -> FastAPI:
     async def _request_context(request: Request, call_next):
         rid = set_request_id(request.headers.get("X-Request-ID") or None)
         request.state.request_id = rid
-        if len(str(request.url)) > 2000:
-            return JSONResponse(
+        if any(_has_control_chars(v) for v in request.query_params.values()):
+            response = JSONResponse(
+                status_code=422,
+                content={
+                    "error": {
+                        "code": "VALIDATION_ERROR",
+                        "message": "Control characters are not allowed in query parameters.",
+                        "request_id": rid,
+                        "details": None,
+                    }
+                },
+            )
+        elif len(str(request.url)) > 2000:
+            response = JSONResponse(
                 status_code=414,
                 content={
                     "error": {
@@ -116,12 +129,24 @@ def create_app() -> FastAPI:
                     }
                 },
             )
-        response = await call_next(request)
-        response.headers["X-Request-ID"] = rid
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Cache-Control"] = "public, max-age=300"
-        response.headers["X-Robots-Tag"] = "noindex"
+        else:
+            try:
+                response = await call_next(request)
+            except Exception as exc:  # the catch-all handler sits outside this middleware
+                logger.error("unhandled error", extra={"status": type(exc).__name__}, exc_info=exc)
+                response = JSONResponse(
+                    status_code=500,
+                    content={
+                        "error": {
+                            "code": "INTERNAL_ERROR",
+                            "message": "Internal error; the request id can be quoted to the maintainers.",
+                            "request_id": rid,
+                            "details": {"type": type(exc).__name__},
+                        }
+                    },
+                )
+        return _finalise(request, response, rid)
+
         return response
 
     for router in (
@@ -148,8 +173,40 @@ def create_app() -> FastAPI:
     return app
 
 
-def pagination_meta(page: int, page_size: int, total: int) -> dict[str, int]:
-    return {"page": page, "page_size": page_size, "total": total, "pages": max(1, -(-total // page_size))}
+_CONTROL = {chr(c) for c in range(0x20)} | {"\x7f"}
+
+
+def _has_control_chars(value: str) -> bool:
+    # bound parameters keep SQL inert, but PostgreSQL rejects NUL in text and other
+    # control characters have no legitimate use in identifiers: refuse them at the edge
+    return any(ch in _CONTROL for ch in value)
+
+
+def _finalise(request: Request, response: Response, rid: str) -> Response:
+    """Security headers on every response, including errors raised in middleware."""
+    response.headers["X-Request-ID"] = rid
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["X-Robots-Tag"] = "noindex"
+    # errors and non-GET responses are never cached; successful GETs may be cached briefly
+    if request.method == "GET" and 200 <= response.status_code < 300:
+        response.headers["Cache-Control"] = "public, max-age=300"
+    else:
+        response.headers["Cache-Control"] = "no-store"
+    if request.url.path.startswith("/api/v1/docs"):
+        # interactive docs load the Swagger UI bundle from a CDN
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "style-src 'unsafe-inline' https://cdn.jsdelivr.net; img-src data: https://fastapi.tiangolo.com; "
+            "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+        )
+    else:
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+    return response
+
+
+def pagination_meta(page: int, page_size: int, total: int) -> Pagination:
+    return Pagination(page=page, page_size=page_size, total=total, pages=max(1, -(-total // page_size)))
 
 
 def require_pagination(page: int, page_size: int) -> tuple[int, int]:

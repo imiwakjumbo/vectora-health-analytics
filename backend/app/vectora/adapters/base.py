@@ -100,7 +100,7 @@ class RawCapture:
     dataset_ref: str
     request_url: str
     retrieved_at: datetime
-    http_status: int
+    http_status: int | None  # None when the request failed before any response (e.g. network error)
     response_headers: dict[str, str]
     content: bytes
     adapter_version: str
@@ -122,23 +122,51 @@ class RawCapture:
 
 
 class SourceAdapter(Protocol):
-    source_id: str
-    code: str
-    name: str
-    publisher: str
-    license_code: str
-    license_url: str | None
-    attribution_text: str
-    terms_url: str | None
-    homepage_url: str | None
-    api_base_url: str | None
-    adapter_version: str
-    enabled: bool = True
-    notes: str | None = None
+    """What every source adapter exposes. Members are read-only: the registry, the loader
+    and the pipeline only read them (a concrete adapter may use attributes or properties)."""
+
+    @property
+    def source_id(self) -> str: ...
+
+    @property
+    def code(self) -> str: ...
+
+    @property
+    def name(self) -> str: ...
+
+    @property
+    def publisher(self) -> str: ...
+
+    @property
+    def license_code(self) -> str: ...
+
+    @property
+    def license_url(self) -> str | None: ...
+
+    @property
+    def attribution_text(self) -> str: ...
+
+    @property
+    def terms_url(self) -> str | None: ...
+
+    @property
+    def homepage_url(self) -> str | None: ...
+
+    @property
+    def api_base_url(self) -> str | None: ...
+
+    @property
+    def adapter_version(self) -> str: ...
+
+    @property
+    def enabled(self) -> bool: ...
+
+    @property
+    def notes(self) -> str | None: ...
 
     def indicator_metadata(self, captures: list[RawCapture] | None = None) -> list[IndicatorMeta]: ...
 
-    def fetch(self, client: httpx.Client) -> list[RawCapture]: ...
+    def fetch(self, client: ClientLike) -> list[RawCapture]: ...
 
     def parse(self, captures: list[RawCapture]) -> list[CanonicalRecord]: ...
 
@@ -192,9 +220,16 @@ class ReplayClient:
                 adapter_version="replay",
             )
 
+    def close(self) -> None:  # same surface as httpx.Client; nothing to release
+        pass
+
+
+# anything request_raw() accepts: the live client or the offline replay
+ClientLike = httpx.Client | ReplayClient
+
 
 class _ReplayResponse:
-    def __init__(self, capture: RawCapture, url: str, params: dict[str, Any]) -> None:
+    def __init__(self, capture: RawCapture, url: str, params: dict[str, Any] | None = None) -> None:
         from urllib.parse import urlparse
 
         parsed = urlparse(url)
@@ -213,7 +248,7 @@ def build_client(timeout: float = 120.0) -> httpx.Client:
 
 
 def request_raw(
-    client: httpx.Client,
+    client: ClientLike,
     url: str,
     params: dict[str, Any] | None = None,
     dataset_ref: str = "",
@@ -230,8 +265,10 @@ def request_raw(
     assert_allowed_host(url)
     if isinstance(client, ReplayClient):
         cached = client.captures.get(dataset_ref)
-        if cached is not None:
-            return cached
+        if cached is None:
+            # offline mode must never silently fall through to the network
+            raise AdapterHttpError(f"no captured data for dataset_ref '{dataset_ref}' in replay mode")
+        return cached
     backoff = 1.5
     last_exc: Exception | None = None
     for attempt in range(1, max_attempts + 1):
