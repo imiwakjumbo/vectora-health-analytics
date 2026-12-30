@@ -3,6 +3,7 @@
 Never logs credentials, authorization headers, tokens or full URLs containing
 query-string secrets. Records are JSON lines with a stable field set.
 """
+
 from __future__ import annotations
 
 import json

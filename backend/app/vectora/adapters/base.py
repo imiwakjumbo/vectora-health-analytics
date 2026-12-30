@@ -6,35 +6,25 @@ An adapter has two responsibilities:
 Keeping them separate means parsing is unit-testable against recorded fixtures and
 ingestion replays deterministically (same bytes -> same rows -> same hashes).
 """
+
 from __future__ import annotations
 
 import hashlib
 import time
 import uuid
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
-from enum import Enum
+from datetime import UTC, date, datetime
 from typing import Any, Protocol
 from urllib.parse import urlparse
 
 import httpx
 
 from vectora.config import get_settings
+from vectora.enums import ObservationStatus, RetrievalStatus
 
-ADAPTER_USER_AGENT = "vectora-health-analytics/0.1 (open-data research; https://github.com/mimijumbo/vectora-health-analytics)"
-
-
-class ObservationStatus(str, Enum):
-    observed = "observed"
-    missing = "missing"
-    suppressed = "suppressed"
-    not_published = "not_published"
-
-
-class RetrievalStatus(str, Enum):
-    ok = "ok"
-    partial = "partial"
-    failed = "failed"
+ADAPTER_USER_AGENT = (
+    "vectora-health-analytics/0.1 (open-data research; https://github.com/mimijumbo/vectora-health-analytics)"
+)
 
 
 @dataclass(frozen=True)
@@ -74,6 +64,7 @@ class CanonicalRecord:
     has_caution_note: bool = False
     ci_missing: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
+    dataset_ref: str = ""  # capture this row was parsed from (set by the adapter)
 
 
 @dataclass(frozen=True)
@@ -145,13 +136,13 @@ class SourceAdapter(Protocol):
     enabled: bool = True
     notes: str | None = None
 
-    def indicator_metadata(self) -> list[IndicatorMeta]: ...
+    def indicator_metadata(self, captures: list[RawCapture] | None = None) -> list[IndicatorMeta]: ...
 
     def fetch(self, client: httpx.Client) -> list[RawCapture]: ...
 
     def parse(self, captures: list[RawCapture]) -> list[CanonicalRecord]: ...
 
-    def geographies(self) -> list[dict[str, Any]]: ...
+    def geographies(self, captures: list[RawCapture] | None = None) -> list[dict[str, Any]]: ...
 
 
 class HostAllowlistError(RuntimeError):
@@ -167,6 +158,50 @@ def assert_allowed_host(url: str) -> None:
 
 class AdapterHttpError(RuntimeError):
     pass
+
+
+class ReplayClient:
+    """Serves previously captured raw bytes from disk instead of the network.
+
+    Used for reproducible re-parsing, tests and offline demos. The dataset_ref is the
+    key because every adapter request carries a unique dataset_ref."""
+
+    def __init__(self, raw_dir: str, source_id: str) -> None:
+        from datetime import datetime
+        from pathlib import Path
+
+        self.captures: dict[str, RawCapture] = {}
+        base = Path(raw_dir) / source_id
+        if not base.exists():
+            return
+        for ref_dir in sorted(base.iterdir()):
+            files = [f for f in ref_dir.iterdir() if f.is_file() and not f.name.endswith(".part")]
+            if not files:
+                continue
+            f = max(files, key=lambda x: x.stat().st_mtime)
+            ctype = {"csv": "text/csv", "json": "application/json", "bin": "application/octet-stream"}.get(
+                f.suffix[1:], "application/octet-stream"
+            )
+            self.captures[ref_dir.name] = RawCapture(
+                dataset_ref=ref_dir.name,
+                request_url=f"replay://{source_id}/{ref_dir.name}",
+                retrieved_at=datetime.fromtimestamp(f.stat().st_mtime, UTC),
+                http_status=200,
+                response_headers={"content-type": ctype},
+                content=f.read_bytes(),
+                adapter_version="replay",
+            )
+
+
+class _ReplayResponse:
+    def __init__(self, capture: RawCapture, url: str, params: dict[str, Any]) -> None:
+        from urllib.parse import urlparse
+
+        parsed = urlparse(url)
+        self.status_code = capture.http_status or 200
+        self.headers = dict(capture.response_headers)
+        self.content = capture.content
+        self.request = type("Req", (), {"url": f"{parsed.scheme}://{parsed.netloc}{parsed.path}"})()
 
 
 def build_client(timeout: float = 120.0) -> httpx.Client:
@@ -193,10 +228,14 @@ def request_raw(
     (so the run is recorded) rather than raising; the caller decides how to handle it.
     """
     assert_allowed_host(url)
+    if isinstance(client, ReplayClient):
+        cached = client.captures.get(dataset_ref)
+        if cached is not None:
+            return cached
     backoff = 1.5
     last_exc: Exception | None = None
     for attempt in range(1, max_attempts + 1):
-        retrieved_at = datetime.now(timezone.utc)
+        retrieved_at = datetime.now(UTC)
         try:
             resp = client.get(url, params=params)
             headers = {k.lower(): v for k, v in resp.headers.items()}
@@ -252,7 +291,7 @@ def request_raw(
     return RawCapture(
         dataset_ref=dataset_ref,
         request_url=url,
-        retrieved_at=datetime.now(timezone.utc),
+        retrieved_at=datetime.now(UTC),
         http_status=None,
         response_headers={},
         content=b"",
@@ -268,4 +307,4 @@ def new_snapshot_id() -> uuid.UUID:
 
 
 def today() -> date:
-    return datetime.now(timezone.utc).date()
+    return datetime.now(UTC).date()

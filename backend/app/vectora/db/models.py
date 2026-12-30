@@ -7,11 +7,11 @@ Design rules (A05/A08 + owner brief):
   * Raw snapshots are immutable; every observation points at exactly one snapshot.
   * Indicator definitions are versioned; historical results never change silently.
 """
+
 from __future__ import annotations
 
-import enum
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -21,7 +21,6 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
-    Enum as SaEnum,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -32,12 +31,15 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy import Enum as SaEnum
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
+from vectora.enums import GeoType, ObservationStatus, RunStatus, Severity
+
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def gen_uuid() -> uuid.UUID:
@@ -45,41 +47,13 @@ def gen_uuid() -> uuid.UUID:
 
 
 class Base(DeclarativeBase):
-    type_annotation_map = {
+    type_annotation_map = {  # noqa: RUF012 (SQLAlchemy requires a class-level mapping)
         dict[str, Any]: JSONB,
         list[str]: JSONB,
         list[dict[str, Any]]: JSONB,
         Decimal: Numeric,
         uuid.UUID: UUID(as_uuid=True),
     }
-
-
-class GeoType(str, enum.Enum):
-    nation = "nation"
-    region = "region"
-    upper_tier_la = "upper_tier_la"
-    district = "district"
-    world_country = "world_country"
-
-
-class ObservationStatus(str, enum.Enum):
-    observed = "observed"
-    missing = "missing"  # source published no value
-    suppressed = "suppressed"  # source withheld (small number / disclosure control)
-    not_published = "not_published"  # source explicitly did not publish
-
-
-class RunStatus(str, enum.Enum):
-    running = "running"
-    succeeded = "succeeded"
-    partial = "partial"
-    failed = "failed"
-
-
-class Severity(str, enum.Enum):
-    info = "info"
-    warning = "warning"
-    error = "error"
 
 
 class Source(Base):
@@ -217,7 +191,9 @@ class IngestionRun(Base):
     snapshot_ids: Mapped[list[str] | None] = mapped_column(JSONB)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    status: Mapped[RunStatus] = mapped_column(SaEnum(RunStatus, name="run_status"), nullable=False, default=RunStatus.running)
+    status: Mapped[RunStatus] = mapped_column(
+        SaEnum(RunStatus, name="run_status"), nullable=False, default=RunStatus.running
+    )
     records_read: Mapped[int] = mapped_column(Integer, default=0)
     records_loaded: Mapped[int] = mapped_column(Integer, default=0)
     records_quarantined: Mapped[int] = mapped_column(Integer, default=0)
@@ -292,14 +268,19 @@ class Observation(Base):
             "(status = 'observed' AND value IS NOT NULL) OR (status <> 'observed' AND value IS NULL)",
             name="ck_obs_value_status",
         ),
-        CheckConstraint("lower_ci_95 IS NULL OR upper_ci_95 IS NULL OR lower_ci_95 <= upper_ci_95", name="ck_obs_ci95"),
         CheckConstraint(
-            "lower_ci_998 IS NULL OR upper_ci_998 IS NULL OR lower_ci_998 <= upper_ci_998", name="ck_obs_ci998"
+            "lower_ci_95 IS NULL OR upper_ci_95 IS NULL OR lower_ci_95 <= upper_ci_95",
+            name="ck_obs_ci95",
+        ),
+        CheckConstraint(
+            "lower_ci_998 IS NULL OR upper_ci_998 IS NULL OR lower_ci_998 <= upper_ci_998",
+            name="ck_obs_ci998",
         ),
         CheckConstraint("count IS NULL OR count >= 0", name="ck_obs_count_nonneg"),
         CheckConstraint("denominator IS NULL OR denominator > 0", name="ck_obs_denominator_pos"),
         ForeignKeyConstraint(
-            ["indicator_id", "indicator_version"], ["indicator_version.indicator_id", "indicator_version.version"]
+            ["indicator_id", "indicator_version"],
+            ["indicator_version.indicator_id", "indicator_version.version"],
         ),
     )
 
@@ -344,11 +325,10 @@ class CoverageStat(Base):
     run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("ingestion_run.run_id"))
 
     __table_args__ = (
-        UniqueConstraint(
-            "indicator_id", "geo_type", "nation_code", "period_range_years", name="uq_coverage_key"
-        ),
+        UniqueConstraint("indicator_id", "geo_type", "nation_code", "period_range_years", name="uq_coverage_key"),
         ForeignKeyConstraint(
-            ["indicator_id", "indicator_version"], ["indicator_version.indicator_id", "indicator_version.version"]
+            ["indicator_id", "indicator_version"],
+            ["indicator_version.indicator_id", "indicator_version.version"],
         ),
     )
 
@@ -373,7 +353,12 @@ class AnalysisRun(Base):
 
     __table_args__ = (
         Index("ix_analysis_type", "analysis_type"),
-        Index("ix_analysis_indicator_ids", "indicator_ids", postgresql_using="gin", postgresql_ops={"indicator_ids": "jsonb_path_ops"}),
+        Index(
+            "ix_analysis_indicator_ids",
+            "indicator_ids",
+            postgresql_using="gin",
+            postgresql_ops={"indicator_ids": "jsonb_path_ops"},
+        ),
     )
 
 
@@ -402,7 +387,8 @@ class ForecastRun(Base):
         Index("ix_forecast_decision", "decision"),
         CheckConstraint("decision IN ('promoted','rejected','ineligible')", name="ck_forecast_decision"),
         ForeignKeyConstraint(
-            ["indicator_id", "indicator_version"], ["indicator_version.indicator_id", "indicator_version.version"]
+            ["indicator_id", "indicator_version"],
+            ["indicator_version.indicator_id", "indicator_version.version"],
         ),
     )
 
@@ -425,4 +411,6 @@ class AppMetadata(Base):
     __tablename__ = "app_metadata"
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     value: Mapped[str] = mapped_column(Text, nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
+    )

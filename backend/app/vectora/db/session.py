@@ -1,5 +1,6 @@
 """Engine/session management. Engines are created lazily per URL (tests use
 their own database) and apply a statement timeout so bounded queries stay bounded."""
+
 from __future__ import annotations
 
 from functools import lru_cache
@@ -23,7 +24,7 @@ def get_engine(url: str | None = None) -> Engine:
     )
 
     @event.listens_for(engine, "connect")
-    def _set_timeout(dbapi_conn, _record):  # noqa: ANN001
+    def _set_timeout(dbapi_conn, _record):
         with dbapi_conn.cursor() as cur:
             cur.execute(f"SET statement_timeout = {int(settings.statement_timeout_ms)}")
 
@@ -48,5 +49,5 @@ def ping(url: str | None = None) -> dict[str, object]:
         with get_engine(url).connect() as conn:
             row = conn.execute(text("SELECT version(), current_database(), current_user")).one()
             return {"ok": True, "version": row[0], "database": row[1], "user": row[2]}
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return {"ok": False, "error": type(exc).__name__}

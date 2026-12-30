@@ -1,4 +1,5 @@
 """Application configuration (environment-managed, typed, no secrets in code)."""
+
 from __future__ import annotations
 
 from functools import lru_cache
@@ -34,7 +35,7 @@ class Settings(BaseSettings):
     allowed_hosts: str = (
         "fingertips.phe.org.uk,api.beta.ons.gov.uk,download.ons.gov.uk,static.ons.gov.uk,"
         "services1.arcgis.com,api.stats.gov.wales,www.opendata.nhs.scot,"
-        "api.worldbank.org"
+        "api.worldbank.org,www.arcgis.com"
     )
 
     max_page_size: int = Field(default=500, le=2000)

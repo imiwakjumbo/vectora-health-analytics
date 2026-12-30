@@ -1,0 +1,29 @@
+{
+  "panel_id": "england_phof_upper_tier_v1",
+  "title": "England P0 panel: PHOF indicators at upper-tier local-authority level",
+  "source": {
+    "source_id": "OHID_FINGERTIPS",
+    "publisher": "Office for Health Improvement and Disparities (OHID), Department of Health and Social Care",
+    "profile_id": 19,
+    "profile_name": "Public Health Outcomes Framework",
+    "area_type_id": 502,
+    "area_type_name": "Counties & UAs (from Apr 2023)",
+    "parent_area_code": "E92000001"
+  },
+  "selection_rule": "Included only after a live coverage probe showed upper-tier local-authority data (>=151 of 153 areas with values), multiple periods, and a verified unit/value type. Indicators without upper-tier LA data (e.g. vaccination coverage, England-only at area type 502) were excluded.",
+  "indicators": [
+    {"source_indicator_code": "90366", "domain": "A - Overarching indicators", "topic": "Life expectancy", "inclusion_note": "ONS period life expectancy at birth by sex; 1-year and 3-year periods 2001-2025."},
+    {"source_indicator_code": "90362", "domain": "A - Overarching indicators", "topic": "Healthy life expectancy", "inclusion_note": "ONS healthy life expectancy at birth by sex; 3-year periods 2011-13 to 2022-24."},
+    {"source_indicator_code": "92196", "domain": "E - Healthcare and premature mortality", "topic": "Infant mortality", "inclusion_note": "Crude rate per 1,000 live births with counts and denominators; 3-year periods."},
+    {"source_indicator_code": "93721", "domain": "E - Healthcare and premature mortality", "topic": "Preventable mortality", "inclusion_note": "Directly standardised rate per 100,000, persons/male/female; 1-year and 3-year periods."},
+    {"source_indicator_code": "40401", "domain": "E - Healthcare and premature mortality", "topic": "Cardiovascular mortality", "inclusion_note": "Under-75 DSR per 100,000; includes provisional-data flags in recent periods."},
+    {"source_indicator_code": "41001", "domain": "E - Healthcare and premature mortality", "topic": "Suicide", "inclusion_note": "DSR per 100,000, 3-year periods; includes disclosure-control suppression."},
+    {"source_indicator_code": "93764", "domain": "C - Health improvement", "topic": "Alcohol", "inclusion_note": "Directly standardised admission episodes per 100,000, financial years 2016/17 to 2024/25."},
+    {"source_indicator_code": "93015", "domain": "C - Health improvement", "topic": "Physical activity", "inclusion_note": "Proportion (%), financial years 2015/16 to 2024/25."},
+    {"source_indicator_code": "92443", "domain": "C - Health improvement", "topic": "Smoking", "inclusion_note": "Annual Population Survey proportion (%), calendar years; multiple age breakdowns exercise dimension handling."},
+    {"source_indicator_code": "93861", "domain": "D - Health protection", "topic": "Air quality", "inclusion_note": "Fraction of mortality attributable to particulate air pollution (%), 2018-2024; no confidence intervals published."},
+    {"source_indicator_code": "93759", "domain": "B - Wider determinants of health", "topic": "Fuel poverty", "inclusion_note": "Proportion (%) under LILEE methodology, 2019-2024; counts and denominators, no confidence intervals."},
+    {"source_indicator_code": "92313", "domain": "B - Wider determinants of health", "topic": "Employment", "inclusion_note": "Proportion (%) aged 16-64, financial years 2011/12 to 2025/26; source NOMIS/APS."},
+    {"source_indicator_code": "22001", "domain": "C - Health improvement", "topic": "Screening", "inclusion_note": "Cancer screening coverage: breast cancer (%), 2010-2025; counts and denominators."}
+  ]
+}
