@@ -23,7 +23,8 @@ env:
   CI_RUNTIME_URL: postgresql+psycopg://vectora_runtime:ci-only@127.0.0.1:5432/vectora_test
   CI_DEMO_URL: postgresql+psycopg://postgres:ci-only@127.0.0.1:5432/vectora_demo
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
-  PIP_NO_CACHE_DIR: "1"
+  # no PIP_NO_CACHE_DIR here: actions/setup-python manages pip's download cache and probes
+  # `pip cache dir`, which fails when pip caching is disabled
 
 jobs:
   backend:
