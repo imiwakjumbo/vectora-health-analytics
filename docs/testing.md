@@ -32,8 +32,9 @@ cd backend && set -a && . ./.env && set +a && .venv/bin/pytest
 cd frontend && npm test && npm run lint && npm run typecheck && npm run build
 E2E_NO_WEBSERVER=1 E2E_BASE_URL=http://127.0.0.1:8000 npx playwright test
 
-# against the preview instead of the deployed mode
-npx vite preview --port 4173 &   # proxied to the API
+# against the preview instead of the deployed mode (npm run preview does the same: the IPv4
+# loopback is bound explicitly because the Playwright configuration polls 127.0.0.1)
+npx vite preview --host 127.0.0.1 --port 4173 &   # proxied to the API
 E2E_NO_WEBSERVER=1 E2E_PORT=4173 npx playwright test
 ```
 
@@ -42,17 +43,17 @@ start empty), `VECTORA_TEST_RUNTIME_DATABASE_URL` (least-privilege role on the s
 and `VECTORA_DEMO_DATABASE_URL` (a second, migrated database for the CLI test and the
 end-to-end suite). Integration tests skip when their URL is absent; CI provides all three.
 
-## Evidence recorded before publication (2026-12-31)
+## Evidence recorded before publication (2026-12-31; re-run after the account and wording corrections)
 
 | File | Content |
 | --- | --- |
 | `pytest-coverage.txt` | 106 tests, line coverage of `app/vectora` 93% |
 | `playwright-e2e-log.txt` | 117 passed against `vite preview` |
-| `playwright-e2e-deployed-build-log.txt` | 117 passed against the deployed build (API serving `frontend/dist`, CSP enforced), no console errors |
-| `pip-audit.txt` | no known vulnerabilities (and the Starlette advisories that were closed) |
+| `playwright-e2e-deployed-build-log.txt` | 117 passed against the deployed build (API serving `frontend/dist`, CSP enforced), no console errors, no 5xx in the server log |
+| `pip-audit.txt` | no known vulnerabilities in either lockfile (and the Starlette advisories that were closed) |
 | `npm-audit.txt` | 0 vulnerabilities |
 
-Secret scanning: gitleaks 8.30.1 over the full history and the working tree found no leaks; the
+Secret scanning: gitleaks 8.30.1 over the complete history and the working tree found no leaks; the
 CI job `secrets` repeats it on every push.
 
 ## What the end-to-end suite checks

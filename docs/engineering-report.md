@@ -1,9 +1,10 @@
 # VECTORA - Engineering Report
 
-**Project**: VECTORA, UK-first public-health analytics application
-**Scope**: phases B01 to B07 of the "VECTORA Final Master Software Engineering Production Instruction"
+**Project**: VECTORA, UK public-health analytics application
+**Scope**: phases B01 to B07 of the VECTORA production specification
 **Repository**: `/home/z/projects/Software-Engineering-Profile/vectora-health-analytics` (local `main`,
-16 commits including this report, 2026-12-31); intended public location `mimijumbo/vectora-health-analytics`
+18 commits including this report, 2026-12-31); public location `imiwakjumbo/vectora-health-analytics`
+(GitHub account confirmed by the owner on 2026-12-31)
 **Licence**: code MIT; data under OGL v3 and CC BY 4.0
 
 Research and portfolio use only. Not clinical advice; correlation is not causation.
@@ -17,10 +18,11 @@ Research and portfolio use only. Not clinical advice; correlation is not causati
 | Backend (FastAPI, SQLAlchemy, Alembic, Pandas/NumPy/scikit-learn) | complete and verified locally | 106 tests pass; ruff, ruff format and mypy clean; line coverage of `app/vectora` 93% |
 | Frontend (React 19, TypeScript, Vite) with the three approved brand assets | complete and verified locally | 58 unit tests; ESLint, Prettier and tsc clean; production build |
 | Accessibility (WCAG 2.2 A/AA) | verified | axe-core on 13 routes at 1280 px and 390 px: zero violations; 117 Playwright tests pass against the deployed build |
-| Data integration (P0 England, P1 Wales and Scotland, P2 World Bank) | executed against the live sources on 2026-12-30 | 173,000 observations; two runs `partial` with every rejected row counted and recorded |
-| Dependency and secret hygiene | clean | pip-audit: no known vulnerabilities; npm audit: 0; gitleaks over the full history: no leaks (one reviewed allowlist entry) |
-| CI workflow, container image, compose stack | authored and locally rehearsed | every workflow command executed here; the workflow and the image have **not** run on GitHub / Docker Hub infrastructure |
-| GitHub publication | **not done: access limitation** | see section 5 |
+| Data integration (P0 England, P1 Wales and Scotland, P2 World Bank) | executed against the live sources on 2026-12-30 and repeated on 2026-12-31 with identical row counts and content hashes | 173,000 observations; two runs `partial` with every rejected row counted and recorded |
+| Dependency and secret hygiene | clean | pip-audit: no known vulnerabilities in either lockfile; npm audit: 0; gitleaks over the full history (18 commits): no leaks (one reviewed allowlist entry) |
+| Source backup with Git history | created and verified | `VECTORA_Complete_Source_With_Git_History.zip` (every tracked file plus the complete `.git` directory); extracted, `git fsck` clean, 18 commits, unit tests run from the extracted copy |
+| CI workflow, container image, compose stack | authored and locally rehearsed | every workflow command executed locally; the workflow and the image have **not** run on GitHub / Docker infrastructure |
+| GitHub publication | **not done: no credential available in the environment** | see section 5 |
 
 Nothing in this report is claimed beyond what was executed in the delivery environment. Items
 not executed are named as such.
@@ -64,26 +66,34 @@ contacting a publisher.
 
 ---
 
-## 3. Verification evidence (executed on the final commit)
+## 3. Verification evidence (executed on 2026-12-31 after the account and wording corrections)
+
+The sandbox that hosted the first delivery was recycled before the publication step: its
+temporary PostgreSQL cluster and the stored GitHub credential were gone, while the repository,
+its 16 commits, the virtual environments, `node_modules` and the raw captures (190 MB) survived.
+The databases were recreated, migrated and seeded; the real-data database was rebuilt by a new
+live ingestion run (section 6) and every check below was then executed again. The original 16
+commits were not modified.
 
 | Command | Result |
 | --- | --- |
 | `ruff check app tests`; `ruff format --check app tests` | all checks passed; 60 files already formatted |
 | `mypy` (`app/vectora`) | no issues in 46 source files |
-| `pytest` (unit 48, database integration 21, API contract 37) | **106 passed**; coverage table in `docs/testing/pytest-coverage.txt` |
-| `python -m vectora.cli openapi` + `diff` against `data/schemas/openapi.json` | in sync (33 paths, OpenAPI 3.1.0) |
+| `pytest` (unit 48, database integration 21, API contract 37) | **106 passed** (32 s); coverage table in `docs/testing/pytest-coverage.txt` |
+| `python -m vectora.cli openapi` (regenerated `data/schemas/openapi.json`) | 33 paths, OpenAPI 3.1.0; the committed snapshot is the live contract |
+| `python -m vectora.cli manifest` (regenerated `data/docs/release_manifest.json`) | OpenAPI digest and run timestamps updated; every data content hash equals the one recorded on 2026-12-30 |
 | `pip-audit -r requirements.lock.txt --no-deps`; same for `requirements.prod.lock.txt` | no known vulnerabilities (`docs/testing/pip-audit.txt`) |
 | `npm run lint`; `npm run format:check`; `npm run typecheck` | clean |
 | `npm test` (Vitest) | **58 passed** |
 | `npm run build` | built (`frontend/dist`) |
 | `npm audit --audit-level=high` | 0 vulnerabilities (`docs/testing/npm-audit.txt`) |
-| `npx playwright test` against the deployed build (API serving `frontend/dist`, demo-seeded) | **117 passed, 0 failed** (1 mobile-only test skipped on desktop); `docs/testing/playwright-e2e-deployed-build-log.txt` |
-| same suite against `vite preview` proxied to the API | 117 passed; `docs/testing/playwright-e2e-log.txt` |
-| `node scripts/screenshots.mjs` against the deployed build | captures written; no console errors, failed requests or 4xx/5xx responses |
-| `gitleaks detect` over the full history (15 commits) | no leaks |
-| CI recipe rehearsal: ephemeral role and database, migrate, full suite in a clean environment | 106 passed |
+| `npx playwright test` against the deployed build (API serving `frontend/dist`, demo-seeded) | **117 passed, 0 failed** (1 mobile-only test skipped on the desktop project); no 5xx in the server log; `docs/testing/playwright-e2e-deployed-build-log.txt` |
+| same suite against `vite preview` proxied to the API | **117 passed, 0 failed**; `docs/testing/playwright-e2e-log.txt` |
+| `node scripts/screenshots.mjs` against the deployed build | 8 evidence screenshots regenerated; no console errors, failed requests or 4xx/5xx responses |
+| `gitleaks detect` over the full history and the working tree | no leaks |
+| CI recipe rehearsal: ephemeral role and database, migrate, full suite in a clean environment | 106 passed (executed on 2026-12-31 before the corrections and not repeated; every local command the workflow runs was executed again, as listed above) |
 
-Defects found by these checks and fixed before publication:
+Defects found by these checks and fixed before publication (first pass, 2026-12-31):
 
 1. Recharts 3 wrote `aria-label` onto SVG `<line>` elements and added a `role="application"` tab
    stop inside chart figures (axe: prohibited ARIA usage).
@@ -105,11 +115,17 @@ Defects found by these checks and fixed before publication:
 11. The release manifest's sha256 digests tripped gitleaks' generic rule (false positive): keys
     renamed and one reviewed allowlist entry added.
 
+Found in the re-verification pass (2026-12-31) and fixed:
+
+12. `vite preview` bound itself to whichever loopback address `localhost` resolves to first,
+    which is `::1` on hosts with IPv6 preferred, while the Playwright configuration polls
+    `127.0.0.1`; the preview server now binds to the IPv4 loopback explicitly.
+
 ---
 
 ## 4. Brand integration evidence
 
-The three original assets are used exactly as supplied. The PNGs in the instruction's archive
+The three original assets are used exactly as supplied. The PNGs in the supplied archive
 (`Vectora-Full-Documents.zip`) were verified byte-identical to the committed originals (same
 sha256). No replacement logo, alternative wordmark or additional branding concept was created;
 derivatives are aspect-preserving LANCZOS resizes only; nothing is stretched, cropped or
@@ -125,16 +141,17 @@ Note on the banner: its file name says 16;9 but its pixels are 2172 × 724 (3:1)
 keeps that natural ratio rather than forcing 16:9. The transparent wordmark has midnight-navy
 lettering and is placed only on light surfaces.
 
-Automated proof (`frontend/e2e/brand.spec.ts`, desktop and mobile, against the deployed build):
-originals served as `image/png` with HTTP 200; favicon set order; wordmark at a 3:1 rendered ratio
-on a `246,241,234` surface in header and footer; banner with natural size 1600 × 533 and
-`object-fit: contain`; About page shows the three originals, the manifest hash prefixes
-(`098010fe1c5b0378`, `764509f53a57346`, `0200a12e8adcb177`) and "Loaded: ... (w × h)" lines.
-All asset references resolve in the deployed build: the screenshot run recorded no failed
-request. Palette: midnight navy `#03102b`, deep navy `#0b2a4a`, milk `#f6f1ea`, white.
+Automated proof (`frontend/e2e/brand.spec.ts`, desktop and mobile, against the deployed build,
+re-executed in the pass recorded in section 3): originals served as `image/png` with HTTP 200;
+favicon set order; wordmark at a 3:1 rendered ratio on a `246,241,234` surface in header and
+footer; banner with natural size 1600 × 533 and `object-fit: contain`; About page shows the three
+originals, the manifest hash prefixes (`098010fe1c5b0378`, `764509f53a57346`,
+`0200a12e8adcb177`) and "Loaded: ... (w × h)" lines. All asset references resolve in the
+deployed build: the screenshot run recorded no failed request. Palette: midnight navy `#03102b`,
+deep navy `#0b2a4a`, milk `#f6f1ea`, white.
 
-Screenshots (from the deployed build, synthetic demo data; in `docs/brand/screenshots/` and
-delivered with this report): `header-wordmark-1280.png`, `hero-banner-1280.png`,
+Screenshots (regenerated from the deployed build with the final wording, synthetic demo data; in
+`docs/brand/screenshots/`): `header-wordmark-1280.png`, `hero-banner-1280.png`,
 `footer-wordmark-1280.png`, `about-original-assets-1280.png`, `home-1280-full.png`,
 `mobile-home-390.png`, `mobile-menu-390.png`, `about-page-1280-full.png`.
 Full audit: `docs/brand/README.md`.
@@ -143,41 +160,63 @@ Full audit: `docs/brand/README.md`.
 
 ## 5. GitHub publication: exact access limitation
 
-The instruction: first inspect whether `mimijumbo/vectora-health-analytics` exists; if not,
-create it under `mimijumbo` using authenticated access; if the environment cannot create it,
-report the exact limitation and continue locally rather than inventing successful GitHub
-operations.
+**Owner's decision (2026-12-31).** The GitHub account is **`imiwakjumbo`** and the repository is
+`vectora-health-analytics`, public. This supersedes the account named in the earlier instruction
+(`mimijumbo`, a different user, id 308700334), for which the previous credential could not act.
+Every reference now follows the owner's account: `scripts/publish.sh` (default `GITHUB_OWNER`),
+the source adapters' user agent, `docs/deployment.md`, `docs/traceability.md` and this report.
 
-Verified against the GitHub API on 2026-12-31:
+**What was executed in this session.**
 
-- The only credential available in the environment authenticates as **`imiwakjumbo`** (user id
-  375378901), scopes `repo, project, workflow`, no organisation memberships.
-- **`mimijumbo` is a different user account** (id 308700334, created 2026-07-24, two public
-  repositories). The token cannot create a repository under that account.
-- `GET /repos/mimijumbo/vectora-health-analytics` returns **404**: the repository does not exist.
+- `https://github.com/imiwakjumbo` answers 200 and `https://github.com/imiwakjumbo/vectora-health-analytics`
+  answers **404** without signing in: the account exists, the repository does not exist yet.
+- **No GitHub credential exists in the environment.** There is no `GITHUB_TOKEN` / `GH_TOKEN`
+  variable, no credential helper, no CLI login and no token file: the mode-600 file that held the
+  first credential was stored under the home directory of the recycled sandbox and is gone.
+  `PUBLISH_DRY_RUN=1 GITHUB_OWNER=imiwakjumbo scripts/publish.sh` stops at
+  `GITHUB_TOKEN must be set`. Without authentication the GitHub API cannot create a repository
+  and nothing can be pushed.
+- Consequently **no repository was created and no commit was pushed** in this session. No GitHub
+  operation is claimed. The GitHub Actions workflow has therefore not run.
 
-Consequently nothing was created and nothing was pushed. Publishing under `imiwakjumbo` instead
-would contradict the instruction's named account, so that decision was left to the owner. The
-credential never appears in committed source, Git history, logs, screenshots or this report; it
-is kept outside the repository in a mode-600 file.
+**What is ready for the publication step.**
 
-The repository is push-ready: clean working tree on `main`, 16 meaningful commits, no secrets in
-history, no raw extracts or private documents tracked (largest tracked files are the approved
-brand PNGs). `scripts/publish.sh` performs the publication once a token for the intended owner
-exists (it checks the authenticated identity and refuses otherwise); it also sets the description
-and topics:
+- The repository is push-ready: clean working tree on `main`, 18 meaningful commits, no secrets in
+  history, no raw extracts or private documents tracked (largest tracked files are the approved
+  brand PNGs).
+- A complete backup with history was created from this state before any publication:
+  `VECTORA_Complete_Source_With_Git_History.zip` (all tracked files plus the complete `.git`
+  directory; no `backend/.env`, no virtual environment, no `node_modules`, no raw captures). It was
+  extracted and verified: `git fsck --full` clean, 18 commits, HEAD equal to the source repository,
+  clean status, secret scan clean, and the backend unit tests pass from the extracted copy.
+- `scripts/publish.sh` was inspected and hardened before any execution: it requires the token in
+  the environment and never prints, stores or embeds it (it reaches git through a one-shot
+  credential helper; the remote URL is the plain `https://github.com/imiwakjumbo/vectora-health-analytics.git`);
+  it refuses when the authenticated identity is not `GITHUB_OWNER`, when the tree is dirty or
+  when gitleaks reports a finding; it creates the repository as public only when the API answers
+  404; when the repository exists it inspects every remote ref and refuses (exit 3) if any is
+  not part of this history, so an unrelated repository is never pushed over and no force-push
+  exists in the script. Description and topics are set to:
 
-> VECTORA: UK-first public-health analytics. England local-authority indicators (OHID
-> Fingertips), source-aware Wales and Scotland coverage, World Bank context, coverage and
-> missingness, strictly gated forecasting. FastAPI, React, PostgreSQL.
+  > VECTORA: UK public-health analytics. England local-authority indicators (OHID Fingertips),
+  > source-aware Wales and Scotland coverage, World Bank context, coverage and missingness,
+  > strictly gated forecasting. FastAPI, React, PostgreSQL.
 
-Options for the owner: (a) provide a token that authenticates as `mimijumbo` (or make
-`imiwakjumbo` a member of an organisation owning the name), or (b) confirm that the repository
-should live under `imiwakjumbo` (then `GITHUB_OWNER=imiwakjumbo scripts/publish.sh`).
+- The workflow's external references were verified to exist: the action tags `checkout@v5`,
+  `setup-python@v5`, `setup-node@v5`, `upload-artifact@v5`, `download-artifact@v5` resolve, and
+  the container tag `ghcr.io/gitleaks/gitleaks:v8.30.1` has a published manifest.
+
+**Action required from the owner.** Provide a token that authenticates as `imiwakjumbo` with the
+`repo` scope (classic token) or the equivalent fine-grained permissions, made available to the
+session as `GITHUB_TOKEN` or as a mode-600 file outside the repository; then
+`GITHUB_OWNER=imiwakjumbo scripts/publish.sh` performs the publication and the checks that follow
+it (public reachability, README images and links, commit preservation, GitHub Actions run).
+
+The credential never appears in committed source, Git history, logs, screenshots or this report.
 
 ---
 
-## 6. Data integration status (live run of 2026-12-30)
+## 6. Data integration status (live runs of 2026-12-30 and 2026-12-31)
 
 | Source | Rows loaded | Run status | Notes |
 | --- | --- | --- | --- |
@@ -188,9 +227,20 @@ should live under `imiwakjumbo` (then `GITHUB_OWNER=imiwakjumbo scripts/publish.
 | StatsWales | 10,465 | succeeded | 148,272 non-Welsh comparator rows excluded and counted; population context only |
 | World Bank | 2,200 | succeeded | 4 indicators, 22 countries |
 
+Both runs produced identical row counts and identical content hashes per source
+(`data/docs/release_manifest.json`). The second run was a complete live ingestion into an empty,
+freshly migrated database: an attempted `--offline` replay of the saved captures first reported
+"no captured data" for most sources and quarantined everything, so that failed replay was
+discarded together with the database before the live run. The forecast batch reproduced the same
+7,014 evaluations with the same decisions (1,128 promoted, 4,275 rejected, 1,611 ineligible).
+The headline batch persisted 197 trends and 21 comparisons and logged two warnings for
+`OHID_FINGERTIPS:92443` (smoking, published as age and sex breakdowns only): no observations exist
+for the all-England area key `E92000001`, so that one headline trend is skipped rather than
+invented.
+
 A `partial` status means some rows were quarantined; nothing was silently loaded or dropped and
 every run records its counts, content hash and raw-capture hashes (`vectora status`,
-`GET /api/v1/sources/{id}/runs`, `data/docs/release_manifest.json`). Raw extracts (193 MB) stay
+`GET /api/v1/sources/{id}/runs`, `data/docs/release_manifest.json`). Raw extracts (190 MB) stay
 outside git; they are reproducible through the recorded adapters and are not published without
 clearance (gate D3).
 
@@ -200,16 +250,17 @@ series.
 
 ---
 
-## 7. Dossier discrepancy and authority applied
+## 7. Specification discrepancy and authority applied
 
-The instruction ordered reading pages 105-107 (the UK-first and public-repository amendment)
-first, then the full specification, applying later authoritative decisions over earlier drafts.
-In the materials available to this delivery, the dossier is `Stage_A_Complete_Master_Dossier_v1.0.pdf`
-with 104 pages; pages 105-107 are not present in the archive or the PDF. The brief in the
-instruction itself states the amendment (public repository, UK-first priority order) and makes
-A08 v1.1 authoritative; the work followed the brief's scope order and A08's rule set, and the
+The production specification ordered reading pages 105-107 (the amendment on scope priority and
+the public repository) first, then the full specification, applying later authoritative decisions
+over earlier drafts. In the materials available to this delivery, the requirements document
+`Stage_A_Complete_Master_Dossier_v1.0.pdf` has 104 pages; pages 105-107 are not present in the
+archive or the PDF. The specification itself states the amendment (public repository; England
+analytical depth first, then source-aware UK-nation coverage, then international benchmarks) and
+makes A08 v1.1 authoritative; the work followed that scope order and A08's rule set, and the
 requirement and test identifiers used for traceability (REQ-01..12, T-001..014, A04-AT01..07,
-P01..08, UX-01..09) were taken verbatim from the dossier text. The discrepancy is recorded in
+P01..08, UX-01..09) were taken verbatim from the Stage A document. The discrepancy is recorded in
 `docs/adr/0010-scope-authority-and-publication.md`; if the v1.1 pages contain anything that
 conflicts with what was built, the owner should point to it.
 
@@ -242,7 +293,7 @@ Full matrix in `docs/traceability.md`.
 
 | Set | Met | Partial | Open |
 | --- | --- | --- | --- |
-| REQ-01..12 | 10 | 1 (REQ-11: CI authored and rehearsed locally, not yet run by GitHub) | 1 (REQ-12: public launch needs human approval) |
+| REQ-01..12 | 10 | 1 (REQ-11: CI authored and rehearsed locally, not yet run by GitHub) | 1 (REQ-12: public launch needs the owner's approval and the publication step) |
 | T-001..14 | 11 | 3 (T-010: source and snapshot version are beside each chart, not inside it; T-011: 200%/400% text zoom not automated; T-012: migration rollback tested, deployment rollback not drilled) | 0 |
 | A04-AT01..07 | 7 | 0 | 0 |
 | P01..08 | 8 | 0 | 0 |
@@ -252,12 +303,12 @@ Full matrix in `docs/traceability.md`.
 
 ## 10. Known limitations, stated plainly
 
-- **Not executed**: the GitHub Actions workflow (first run happens on the initial push); the
-  Docker image build and `docker compose up` (no container runtime in the delivery environment;
-  the compose file parses and the scripts pass syntax checks); a formal or automated
-  `security-review` pass (the tool could not run in this session; a manual review of the
-  request path, static serving, authentication, outbound requests, secret handling and injection
-  points was done and is documented in `docs/security.md`).
+- **Not executed**: the GitHub Actions workflow (the repository has not been pushed; the workflow
+  first runs on the initial push); the Docker image build and `docker compose up` (no container
+  runtime in the delivery environment; the compose file parses and the scripts pass syntax
+  checks); a formal or automated `security-review` pass (the tool could not run in this session;
+  a manual review of the request path, static serving, authentication, outbound requests, secret
+  handling and injection points was done and is documented in `docs/security.md`).
 - **Scope**: Northern Ireland has no integrated health source; Wales has population context only
   (no Welsh health-outcome series yet); the ONS population edition excludes Scotland and NI;
   two ingestion runs are `partial` by design of the quarantine rules.
@@ -269,8 +320,9 @@ Full matrix in `docs/traceability.md`.
 - **Operations**: the rate limiter is per process; no penetration test, base-image digest pinning
   or key-rotation procedure exists; these are recommended before any production use beyond the
   portfolio scope.
-- **Dossier**: pages 105-107 of the amendment were not available in the supplied archive
-  (section 7).
+- **Requirements document**: pages 105-107 of the amendment were not available in the supplied
+  archive (section 7).
+- **Container checks**: untested in every delivery environment so far (no runtime available).
 
 ---
 
@@ -278,10 +330,12 @@ Full matrix in `docs/traceability.md`.
 
 ```bash
 cd vectora-health-analytics
-cp backend/.env.example backend/.env            # point the three database URLs at your PostgreSQL 16
+cp backend/.env.example backend/.env            # point the database URLs at your PostgreSQL 16
+python -m vectora.cli migrate && python -m vectora.cli demo-seed   # demo database: demo-seed only
 make lint && make test                          # ruff, mypy, ESLint, Prettier; 106 + 58 tests
 make test-e2e                                   # build, demo-seed the demo database, 117 Playwright tests
 python -m vectora.cli manifest data/docs/release_manifest.json   # release manifest
+GITHUB_OWNER=imiwakjumbo scripts/publish.sh     # publication; needs GITHUB_TOKEN in the environment
 ```
 
 Evidence files: `docs/testing/` (coverage table, both Playwright logs, audit outputs),

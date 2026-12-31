@@ -1,4 +1,4 @@
-# pytest --cov=app/vectora --cov-report=term (2026-12-31, 106 tests, PostgreSQL test + demo databases)
+# pytest --cov=app/vectora --cov-report=term (2026-12-31, 106 tests, PostgreSQL test + demo databases; re-run after the account and wording corrections)
 __init__.py                         1      0   100%
 adapters/__init__.py                0      0   100%
 adapters/base.py                  167     37    78%
@@ -46,4 +46,4 @@ services/batch.py                  60      8    87%
 services/exports.py                60      0   100%
 services/queries.py                74      9    88%
 TOTAL                                        3371    250    93%
-106 passed in 32.88s
+106 passed in 32.47s
