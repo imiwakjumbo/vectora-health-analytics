@@ -53,7 +53,7 @@ Palette: midnight navy `#03102b`, deep navy `#0b2a4a`, milk `#f6f1ea`, white.
 
 ## Verification status (2026-12-31)
 
-Executed and verified in this repository before publication:
+Executed and verified in this repository:
 
 | Check | Result | Evidence |
 | --- | --- | --- |
@@ -64,10 +64,11 @@ Executed and verified in this repository before publication:
 | The same suite against the deployed build (API serving `frontend/dist`) | 117 passed, no console errors or CSP refusals | `docs/testing/playwright-e2e-deployed-build-log.txt` |
 | Dependency audits | pip-audit: no known vulnerabilities; npm audit: 0 | `docs/testing/pip-audit.txt`, `docs/testing/npm-audit.txt` |
 | Secret scan (gitleaks, full history) | no leaks | CI job `secrets` |
+| GitHub Actions workflow (backend, frontend, deployed end-to-end, secret scan) | all four jobs green | [run 52936724481](https://github.com/imiwakjumbo/vectora-health-analytics/actions/runs/52936724481) on commit `ccd45d0` |
 
-The GitHub Actions workflow (`.github/workflows/ci.yml`) runs the same checks; it first executes on
-GitHub when the repository is published. The container image is defined but has not been built
-here (no container runtime was available).
+The workflow (`.github/workflows/ci.yml`) runs these checks on every push to `main` and on pull
+requests; the run linked above is the first green run after the initial push. The container image
+is defined but has not been built (no container runtime was available).
 
 ## Data sources and licences
 
@@ -90,6 +91,11 @@ World Bank logo used). No implied UK government endorsement. Boundary changes (f
 Barnsley and Sheffield, 1 April 2025) are retained with their codes and official successors.
 
 ## Getting started
+
+```bash
+git clone https://github.com/imiwakjumbo/vectora-health-analytics.git
+cd vectora-health-analytics
+```
 
 ### With Docker (production-like)
 

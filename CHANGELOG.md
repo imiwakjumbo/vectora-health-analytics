@@ -31,6 +31,7 @@ First public release candidate. Research and portfolio use only; not clinical ad
 - Repository location: the GitHub account `imiwakjumbo` (confirmed by the owner; supersedes the
   account named in earlier drafts). The publication script defaults, the adapters' user agent and
   the documentation follow; `scripts/publish.sh` now also refuses to push over unrelated history.
+  Published as a public repository at https://github.com/imiwakjumbo/vectora-health-analytics.
 - Public-facing text describes the application as "UK public-health analytics" (README, API
   description and OpenAPI schema, package metadata, footer, About page).
 - Release manifest regenerated from the ingestion run of 2026-12-31, which reproduced the run of
@@ -46,10 +47,16 @@ First public release candidate. Research and portfolio use only; not clinical ad
 - World Bank pagination guard only fired for non-first pages.
 - 10 known Starlette advisories in the pinned FastAPI stack (upgraded to FastAPI 0.170.7 and
   Starlette 1.11.2).
+- Continuous integration, found by the first runs on GitHub: generated API types are produced
+  before lint and type-check, pip's cache is no longer disabled for `actions/setup-python`, the
+  application package is on the import path of the backend jobs, the readiness test receives the
+  runtime database URL, and the documented local setup installs the package itself. The workflow
+  ran green in all four jobs on `ccd45d0` (run 52936724481).
+- Publication script sent a bare array to the topics endpoint (rejected with 422).
 
 ### Known limitations
 - Northern Ireland: no integrated health source (no documented programmatic source).
 - Wales: population context only; no Welsh health-outcome series yet.
-- The container image and the GitHub Actions workflow were not executed in the delivery
-  environment (no container runtime; the workflow first runs on the initial push).
+- The container image and the compose stack were not built or run (no container runtime in the
+  delivery environment); the GitHub Actions workflow ran green on GitHub.
 - Forecast view shows baseline/backtest evidence in tables; there is no observed-vs-predicted chart.

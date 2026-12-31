@@ -100,8 +100,14 @@ GITHUB_TOKEN=<token with repo scope for the owner> scripts/publish.sh           
 PUBLISH_DRY_RUN=1 GITHUB_TOKEN=<token> scripts/publish.sh                         # checks identity and existence only
 ```
 
-It refuses to run when the token does not authenticate as the intended owner (the credential
-available in the delivery environment authenticates as `imiwakjumbo`, a different account, so
-nothing was pushed), when the working tree is dirty or when gitleaks reports a finding. The token
-is read from the environment only. The first push triggers the CI workflow (`.github/workflows/ci.yml`);
-the repository description and topics are set by the script.
+It refuses to run when the token does not authenticate as the intended owner, when the working
+tree is dirty or when gitleaks reports a finding. The token is read from the environment only and
+is never printed, stored in the repository or embedded in the remote URL. The repository
+description and topics are set by the script; the push triggers the CI workflow
+(`.github/workflows/ci.yml`).
+
+The publication was performed this way on 2026-12-31: the repository was created as public and
+the complete history pushed. The first CI run failed in four places (see
+`docs/traceability.md`, REQ-11); after three focused commits the workflow ran green on GitHub
+(run 52936724481, commit `ccd45d0`). The container image defined in this directory has not been
+built (no container runtime was available in the delivery environment).

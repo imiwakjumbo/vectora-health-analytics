@@ -23,12 +23,15 @@ with a stated limitation), **open** (needs a decision or an action outside this 
 | REQ-08 | Accessible explorer, comparison, provenance and methodology views with chart/table parity | `ExplorePage`, `ComparePage`, `DataCatalogPage`, `MethodsPage`, `ChartFrame` with data tables | `e2e/accessibility.spec.ts`, `e2e/app.spec.ts` | met |
 | REQ-09 | Exports include snapshot, indicator, dimensions, filters, method and code version | `services/exports.py`: columns plus a persisted manifest | exports contract test | met |
 | REQ-10 | No secrets in client or repository; no public writes; least privilege; dependency scanning | admin-gated writes only, runtime role DML only, pip-audit and npm audit in CI | `test_runtime_role_is_least_privilege`, admin gating tests, gitleaks (no leaks) | met |
-| REQ-11 | CI unit/integration/contract/E2E/statistical tests with preserved evidence | `.github/workflows/ci.yml`; evidence under `docs/testing/` | suites executed locally; workflow authored, not yet run by GitHub | partial (see note) |
-| REQ-12 | Human approval and all data rights, safety and operational gates before public launch | owner decision; this delivery prepares the release and states every gate | - | open (by definition: the owner's approval) |
+| REQ-11 | CI unit/integration/contract/E2E/statistical tests with preserved evidence | `.github/workflows/ci.yml`; evidence under `docs/testing/` | GitHub Actions run 52936724481 on `ccd45d0` (2026-12-31): backend 106 tests, frontend 58 unit tests, 117 end-to-end tests against the deployed build, both dependency audits and the secret scan; all four jobs green | met |
+| REQ-12 | Human approval and all data rights, safety and operational gates before public launch | the owner's instruction to publish publicly (2026-12-31) and the account decision; every gate is stated in the engineering report | public repository live at `imiwakjumbo/vectora-health-analytics`; CI green on GitHub | met (the container image remains unbuilt) |
 
-Note on REQ-11: every job in the workflow was reproduced locally (lint, types, 105 backend tests
-against an ephemeral database and role, OpenAPI drift check, audits, the 117-test end-to-end suite
-against the deployed build). The workflow itself runs for the first time on the initial push.
+Note on REQ-11: the workflow first ran on GitHub on the initial push (18 commits) and failed in
+four places that local runs could not show: the git-ignored generated API types were missing in
+the lint step, a pip-cache setting broke `actions/setup-python`, the application package was not
+on the import path and the readiness test lacked a reachable application database. Focused
+commits (`45f6ddb`, `21fdc7c`, `ccd45d0`) fixed them; a fresh-clone rehearsal of the same recipe
+passes locally (106 and 117 tests).
 
 ## Test plan (T)
 
@@ -92,8 +95,9 @@ against the deployed build). The workflow itself runs for the first time on the 
 
 - **REQ-12 (public launch)** requires human approval: data rights (all sources are OGL v3 or CC BY 4.0
   public statistics; no raw extract is published), safety (non-clinical statement everywhere) and
-  operational readiness (CI must run green on GitHub after the first push; the container image has
-  not been built in this environment).
-- **Publication target**: the GitHub account is `imiwakjumbo` (confirmed by the owner on
-  2026-12-31; it supersedes the account named earlier) and the repository is
-  `vectora-health-analytics`. The publication state is recorded in the engineering report.
+  operational readiness (CI runs green on GitHub: run 52936724481; the container image has not
+  been built in this environment).
+- **Publication target**: the repository is public at
+  `https://github.com/imiwakjumbo/vectora-health-analytics` (created 2026-12-31 under the
+  account confirmed by the owner; it supersedes the account named earlier). Every commit of the
+  local history is on the remote; the publication record is in the engineering report.

@@ -2,9 +2,9 @@
 
 **Project**: VECTORA, UK public-health analytics application
 **Scope**: phases B01 to B07 of the VECTORA production specification
-**Repository**: `/home/z/projects/Software-Engineering-Profile/vectora-health-analytics` (local `main`,
-18 commits including this report, 2026-12-31); public location `imiwakjumbo/vectora-health-analytics`
-(GitHub account confirmed by the owner on 2026-12-31)
+**Repository**: published as a public repository at
+`https://github.com/imiwakjumbo/vectora-health-analytics` (GitHub account confirmed by the owner on
+2026-12-31); local `main`, 23 commits including this report
 **Licence**: code MIT; data under OGL v3 and CC BY 4.0
 
 Research and portfolio use only. Not clinical advice; correlation is not causation.
@@ -19,10 +19,11 @@ Research and portfolio use only. Not clinical advice; correlation is not causati
 | Frontend (React 19, TypeScript, Vite) with the three approved brand assets | complete and verified locally | 58 unit tests; ESLint, Prettier and tsc clean; production build |
 | Accessibility (WCAG 2.2 A/AA) | verified | axe-core on 13 routes at 1280 px and 390 px: zero violations; 117 Playwright tests pass against the deployed build |
 | Data integration (P0 England, P1 Wales and Scotland, P2 World Bank) | executed against the live sources on 2026-12-30 and repeated on 2026-12-31 with identical row counts and content hashes | 173,000 observations; two runs `partial` with every rejected row counted and recorded |
-| Dependency and secret hygiene | clean | pip-audit: no known vulnerabilities in either lockfile; npm audit: 0; gitleaks over the full history (18 commits): no leaks (one reviewed allowlist entry) |
-| Source backup with Git history | created and verified | `VECTORA_Complete_Source_With_Git_History.zip` (every tracked file plus the complete `.git` directory); extracted, `git fsck` clean, 18 commits, unit tests run from the extracted copy |
-| CI workflow, container image, compose stack | authored and locally rehearsed | every workflow command executed locally; the workflow and the image have **not** run on GitHub / Docker infrastructure |
-| GitHub publication | **not done: no credential available in the environment** | see section 5 |
+| Dependency and secret hygiene | clean | pip-audit: no known vulnerabilities in either lockfile; npm audit: 0; gitleaks over the complete history (repeated before every push): no leaks (one reviewed allowlist entry) |
+| Source backup with Git history | created and verified | `VECTORA_Complete_Source_With_Git_History.zip` (every tracked file plus the complete `.git` directory of the final commit); extracted, `git fsck` clean, HEAD and commit count equal to the source repository, secret scan clean, unit tests run from the extracted copy |
+| CI workflow | **executed on GitHub: green** | run 52936724481 on `ccd45d0`: backend, frontend, deployed end-to-end and secret-scan jobs all green after three focused fixes (section 5) |
+| Container image, compose stack | authored, not built | no container runtime in the delivery environment; the compose file parses and the scripts pass syntax checks |
+| GitHub publication | **done** | public repository created, complete history pushed, CI green; section 5 |
 
 Nothing in this report is claimed beyond what was executed in the delivery environment. Items
 not executed are named as such.
@@ -90,8 +91,9 @@ commits were not modified.
 | `npx playwright test` against the deployed build (API serving `frontend/dist`, demo-seeded) | **117 passed, 0 failed** (1 mobile-only test skipped on the desktop project); no 5xx in the server log; `docs/testing/playwright-e2e-deployed-build-log.txt` |
 | same suite against `vite preview` proxied to the API | **117 passed, 0 failed**; `docs/testing/playwright-e2e-log.txt` |
 | `node scripts/screenshots.mjs` against the deployed build | 8 evidence screenshots regenerated; no console errors, failed requests or 4xx/5xx responses |
-| `gitleaks detect` over the full history and the working tree | no leaks |
-| CI recipe rehearsal: ephemeral role and database, migrate, full suite in a clean environment | 106 passed (executed on 2026-12-31 before the corrections and not repeated; every local command the workflow runs was executed again, as listed above) |
+| `gitleaks detect` over the full history and the working tree (repeated before every push) | no leaks |
+| Fresh-clone rehearsal of the backend job and the end-to-end job (new virtual environment, `PYTHONPATH` instead of the editable install, throw-away role and databases) | 106 passed and 117 passed; it found the readiness defect below before the corresponding CI run did |
+| GitHub Actions on GitHub-hosted runners (run 52936724481, commit `ccd45d0`) | **all four jobs green**: backend 106 passed in 41.8 s with 93% coverage and both lockfiles audited; frontend lint, format, types, 58 unit tests, audit, build; 117 Playwright tests against the deployed build, no console errors; gitleaks clean |
 
 Defects found by these checks and fixed before publication (first pass, 2026-12-31):
 
@@ -120,6 +122,18 @@ Found in the re-verification pass (2026-12-31) and fixed:
 12. `vite preview` bound itself to whichever loopback address `localhost` resolves to first,
     which is `::1` on hosts with IPv6 preferred, while the Playwright configuration polls
     `127.0.0.1`; the preview server now binds to the IPv4 loopback explicitly.
+
+Found by the first GitHub Actions runs, which only a fresh checkout can show (all fixed in focused
+commits, details in section 5):
+
+13. The git-ignored generated API types did not exist before the type-aware lint step
+    (`45f6ddb`: `lint`, `typecheck` and `dev` generate them first).
+14. `PIP_NO_CACHE_DIR=1` broke the pip-cache probe of `actions/setup-python` (`45f6ddb`).
+15. The application package was not on the import path of the backend jobs, and the documented
+    local setup never installed it (`21fdc7c`: `PYTHONPATH` in CI, editable install documented).
+16. The readiness contract test had no reachable application database in CI (`ccd45d0`: the
+    test step receives the runtime role's URL).
+17. The publication script sent a bare array to the topics endpoint (422, ignored) (`afd07db`).
 
 ---
 
@@ -158,61 +172,63 @@ Full audit: `docs/brand/README.md`.
 
 ---
 
-## 5. GitHub publication: exact access limitation
+## 5. GitHub publication
 
 **Owner's decision (2026-12-31).** The GitHub account is **`imiwakjumbo`** and the repository is
 `vectora-health-analytics`, public. This supersedes the account named in the earlier instruction
-(`mimijumbo`, a different user, id 308700334), for which the previous credential could not act.
-Every reference now follows the owner's account: `scripts/publish.sh` (default `GITHUB_OWNER`),
-the source adapters' user agent, `docs/deployment.md`, `docs/traceability.md` and this report.
+(`mimijumbo`, a different user, id 308700334), for which the first credential could not act.
+Every reference follows the owner's account: `scripts/publish.sh` (default `GITHUB_OWNER`), the
+source adapters' user agent, `docs/deployment.md`, `docs/traceability.md` and this report.
 
-**What was executed in this session.**
+**How the access limitation was resolved.** After the sandbox recycle no credential existed in
+the environment (no variable, no store, no token file), and a device login started for the owner
+expired unused after fifteen minutes. The owner then provided a token in the conversation. It was
+written once to a mode-600 file outside every repository, passed to the publication script through
+the environment only, deleted after the last GitHub call, and never appears in committed source,
+Git history, logs, screenshots or this report. Because it travelled through the conversation, the
+owner should revoke it.
 
-- `https://github.com/imiwakjumbo` answers 200 and `https://github.com/imiwakjumbo/vectora-health-analytics`
-  answers **404** without signing in: the account exists, the repository does not exist yet.
-- **No GitHub credential exists in the environment.** There is no `GITHUB_TOKEN` / `GH_TOKEN`
-  variable, no credential helper, no CLI login and no token file: the mode-600 file that held the
-  first credential was stored under the home directory of the recycled sandbox and is gone.
-  `PUBLISH_DRY_RUN=1 GITHUB_OWNER=imiwakjumbo scripts/publish.sh` stops at
-  `GITHUB_TOKEN must be set`. Without authentication the GitHub API cannot create a repository
-  and nothing can be pushed.
-- Consequently **no repository was created and no commit was pushed** in this session. No GitHub
-  operation is claimed. The GitHub Actions workflow has therefore not run.
+**What was executed (2026-12-31, UTC).**
 
-**What is ready for the publication step.**
+- `GET /user` with the credential: authenticated as `imiwakjumbo` (id 375378901), scopes
+  `project, repo, workflow`; `GET /repos/imiwakjumbo/vectora-health-analytics`: 404 (not existing).
+- `PUBLISH_DRY_RUN=1 GITHUB_OWNER=imiwakjumbo scripts/publish.sh`: gitleaks clean over 18 commits,
+  "would create public repository".
+- `GITHUB_OWNER=imiwakjumbo scripts/publish.sh` at 08:52: created the **public** repository (the
+  script creates it only when the API answers 404), inspected the remote (empty) and pushed the
+  complete history: `main -> main`, 18 commits.
+- Later pushes of the CI fixes went through the same script: each one re-scanned the history,
+  inspected both remote refs, found them contained in the local history and pushed a fast-forward
+  only. No force-push exists in the script; nothing was overwritten.
 
-- The repository is push-ready: clean working tree on `main`, 18 meaningful commits, no secrets in
-  history, no raw extracts or private documents tracked (largest tracked files are the approved
-  brand PNGs).
-- A complete backup with history was created from this state before any publication:
-  `VECTORA_Complete_Source_With_Git_History.zip` (all tracked files plus the complete `.git`
-  directory; no `backend/.env`, no virtual environment, no `node_modules`, no raw captures). It was
-  extracted and verified: `git fsck --full` clean, 18 commits, HEAD equal to the source repository,
-  clean status, secret scan clean, and the backend unit tests pass from the extracted copy.
-- `scripts/publish.sh` was inspected and hardened before any execution: it requires the token in
-  the environment and never prints, stores or embeds it (it reaches git through a one-shot
-  credential helper; the remote URL is the plain `https://github.com/imiwakjumbo/vectora-health-analytics.git`);
-  it refuses when the authenticated identity is not `GITHUB_OWNER`, when the tree is dirty or
-  when gitleaks reports a finding; it creates the repository as public only when the API answers
-  404; when the repository exists it inspects every remote ref and refuses (exit 3) if any is
-  not part of this history, so an unrelated repository is never pushed over and no force-push
-  exists in the script. Description and topics are set to:
+**Verification after pushing.**
 
-  > VECTORA: UK public-health analytics. England local-authority indicators (OHID Fingertips),
-  > source-aware Wales and Scotland coverage, World Bank context, coverage and missingness,
-  > strictly gated forecasting. FastAPI, React, PostgreSQL.
+- Public reachability without signing in: `https://github.com/imiwakjumbo/vectora-health-analytics`
+  answers 200; the API reports `private: false`, `visibility: public`, `default_branch: main`,
+  with the description and 14 topics set.
+- Commit preservation: the remote commit list equals the local history, SHA for SHA, oldest to
+  newest; the original 16 commits are unchanged.
+- README: both images (`frontend/public/brand/originals/...`) and every file link resolve on
+  `raw.githubusercontent.com` without signing in; the `docs/adr/` directory link resolves on
+  github.com.
 
-- The workflow's external references were verified to exist: the action tags `checkout@v5`,
-  `setup-python@v5`, `setup-node@v5`, `upload-artifact@v5`, `download-artifact@v5` resolve, and
-  the container tag `ghcr.io/gitleaks/gitleaks:v8.30.1` has a published manifest.
+**GitHub Actions.** The first run (on the initial push) failed; each failure was fixed with a
+focused commit and the next run inspected:
 
-**Action required from the owner.** Provide a token that authenticates as `imiwakjumbo` with the
-`repo` scope (classic token) or the equivalent fine-grained permissions, made available to the
-session as `GITHUB_TOKEN` or as a mode-600 file outside the repository; then
-`GITHUB_OWNER=imiwakjumbo scripts/publish.sh` performs the publication and the checks that follow
-it (public reachability, README images and links, commit preservation, GitHub Actions run).
+| Run | Commit | Result |
+| --- | --- | --- |
+| 52934769855 | `b78e816` | frontend lint failed (generated API types missing in a fresh checkout); `setup-python` failed (pip cache disabled); secret scan green |
+| 52935350800 | `afd07db` | frontend green; backend failed at the OpenAPI step (`No module named 'vectora'`) |
+| 52936145733 | `21fdc7c` | backend failed in one test (`test_health_and_readiness`: no reachable application database) |
+| **52936724481** | **`ccd45d0`** | **all four jobs green**: backend 106 passed, frontend 58 passed, 117 end-to-end tests passed, both audits and the secret scan clean |
 
-The credential never appears in committed source, Git history, logs, screenshots or this report.
+A fresh-clone rehearsal of the same recipe (new virtual environment, import path instead of the
+editable install, throw-away role and databases) passes locally and is what exposed the readiness
+defect before the third run did. Each later push re-runs the workflow; the final green run is the
+one on the last pushed commit.
+
+**Not executed.** The container image and `docker compose up`: no container runtime was available
+in the delivery environment. A publicly hosted deployment of VECTORA is outside this instruction.
 
 ---
 
@@ -293,7 +309,7 @@ Full matrix in `docs/traceability.md`.
 
 | Set | Met | Partial | Open |
 | --- | --- | --- | --- |
-| REQ-01..12 | 10 | 1 (REQ-11: CI authored and rehearsed locally, not yet run by GitHub) | 1 (REQ-12: public launch needs the owner's approval and the publication step) |
+| REQ-01..12 | 12 | 0 | 0 (REQ-11: CI ran green on GitHub; REQ-12: published on the owner's instruction, the container image remains unbuilt) |
 | T-001..14 | 11 | 3 (T-010: source and snapshot version are beside each chart, not inside it; T-011: 200%/400% text zoom not automated; T-012: migration rollback tested, deployment rollback not drilled) | 0 |
 | A04-AT01..07 | 7 | 0 | 0 |
 | P01..08 | 8 | 0 | 0 |
@@ -303,10 +319,9 @@ Full matrix in `docs/traceability.md`.
 
 ## 10. Known limitations, stated plainly
 
-- **Not executed**: the GitHub Actions workflow (the repository has not been pushed; the workflow
-  first runs on the initial push); the Docker image build and `docker compose up` (no container
-  runtime in the delivery environment; the compose file parses and the scripts pass syntax
-  checks); a formal or automated `security-review` pass (the tool could not run in this session;
+- **Not executed**: the Docker image build and `docker compose up` (no container runtime in the
+  delivery environment; the compose file parses and the scripts pass syntax checks); a formal or
+  automated `security-review` pass (the tool could not run in this session;
   a manual review of the request path, static serving, authentication, outbound requests, secret
   handling and injection points was done and is documented in `docs/security.md`).
 - **Scope**: Northern Ireland has no integrated health source; Wales has population context only
@@ -323,6 +338,9 @@ Full matrix in `docs/traceability.md`.
 - **Requirements document**: pages 105-107 of the amendment were not available in the supplied
   archive (section 7).
 - **Container checks**: untested in every delivery environment so far (no runtime available).
+- **Credential handling**: the publication token was pasted into the conversation by the owner
+  after a device login expired; it was staged in a mode-600 file outside the repository, deleted
+  after the last GitHub call, and should be revoked by the owner.
 
 ---
 
@@ -337,6 +355,9 @@ make test-e2e                                   # build, demo-seed the demo data
 python -m vectora.cli manifest data/docs/release_manifest.json   # release manifest
 GITHUB_OWNER=imiwakjumbo scripts/publish.sh     # publication; needs GITHUB_TOKEN in the environment
 ```
+
+On GitHub: the workflow runs on every push and pull request; the evidence is under
+<https://github.com/imiwakjumbo/vectora-health-analytics/actions>.
 
 Evidence files: `docs/testing/` (coverage table, both Playwright logs, audit outputs),
 `docs/brand/screenshots/`, `data/docs/release_manifest.json`.

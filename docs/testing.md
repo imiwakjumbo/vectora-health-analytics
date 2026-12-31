@@ -45,7 +45,7 @@ the same database) and `VECTORA_DEMO_DATABASE_URL` (a second, migrated database 
 and the end-to-end suite). Integration tests skip when their URL is absent; CI provides all
 four.
 
-## Evidence recorded before publication (2026-12-31; re-run after the account and wording corrections)
+## Evidence recorded for the publication (2026-12-31; re-run after the account and wording corrections)
 
 | File | Content |
 | --- | --- |
@@ -57,6 +57,16 @@ four.
 
 Secret scanning: gitleaks 8.30.1 over the complete history and the working tree found no leaks; the
 CI job `secrets` repeats it on every push.
+
+GitHub Actions ran the workflow on GitHub for the first time on the initial push. The first runs
+failed in four places that only a fresh checkout shows: the git-ignored generated API types were
+missing in the lint step (`45f6ddb`), a disabled pip cache broke `actions/setup-python` (same
+commit), the application package was not on the import path (`21fdc7c`) and the readiness test had
+no reachable application database (`ccd45d0`). Run 52936724481 on `ccd45d0` was green in all four
+jobs: backend 106 passed in 41.8 s with 93% coverage and both lockfiles audited clean; frontend
+lint, format, types, 58 unit tests, audit and build; 117 Playwright tests passed against the
+deployed build (1 mobile-only test skipped on the desktop project) with no console errors, failed
+requests or 4xx/5xx responses; gitleaks clean over the full history.
 
 ## What the end-to-end suite checks
 
