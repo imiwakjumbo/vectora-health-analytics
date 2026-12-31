@@ -113,6 +113,7 @@ Requirements: Python 3.12, Node.js 22+, PostgreSQL 16 (any instance; see
 cd backend
 python -m venv .venv && . .venv/bin/activate     # or: uv venv
 pip install -r requirements.lock.txt
+pip install --no-deps -e .                       # the application package itself (editable)
 cp .env.example .env                             # point the URLs at your database
 python -m vectora.cli migrate                    # Alembic migrations (owner role)
 python -m vectora.cli demo-seed                  # synthetic data; use `ingest` for real sources

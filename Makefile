@@ -32,6 +32,7 @@ help:
 setup:
 	test -d $(VENV) || (cd backend && $(PYTHON) -m venv .venv)
 	$(PY_NOENV) -m pip install -r requirements.lock.txt
+	$(PY_NOENV) -m pip install --no-deps -e .   # the application package itself (editable install)
 	$(NPM) ci
 
 migrate:

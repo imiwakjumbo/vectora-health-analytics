@@ -51,6 +51,9 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
+      # the application is not a pip dependency of itself: like the container image, the jobs put
+      # the package directory on the import path (a local development install is `pip install -e .`)
+      PYTHONPATH: ${{ github.workspace }}/backend/app
       VECTORA_RUNTIME_ROLE: vectora_runtime
       VECTORA_LOG_LEVEL: WARNING
       VECTORA_LOG_JSON: "false"
@@ -147,6 +150,8 @@ jobs:
     permissions:
       contents: read
     needs: [backend, frontend]
+    env:
+      PYTHONPATH: ${{ github.workspace }}/backend/app # as in the backend job and the container image
     services:
       postgres:
         image: postgres:16
