@@ -86,8 +86,11 @@ jobs:
           VECTORA_MIGRATION_DATABASE_URL="$CI_TEST_URL" python -m vectora.cli migrate
           VECTORA_MIGRATION_DATABASE_URL="$CI_DEMO_URL" python -m vectora.cli migrate
       - name: Tests (unit, database integration, API contract, CLI) with coverage
-        # the database URLs come from the workflow-level env context (available at step level only)
+        # the database URLs come from the workflow-level env context (available at step level only);
+        # the readiness contract test needs the application's own configured database to be
+        # reachable, so the runtime role's URL is also the application URL here
         env:
+          VECTORA_DATABASE_URL: ${{ env.CI_RUNTIME_URL }}
           VECTORA_TEST_DATABASE_URL: ${{ env.CI_TEST_URL }}
           VECTORA_TEST_RUNTIME_DATABASE_URL: ${{ env.CI_RUNTIME_URL }}
           VECTORA_DEMO_DATABASE_URL: ${{ env.CI_DEMO_URL }}

@@ -38,10 +38,12 @@ npx vite preview --host 127.0.0.1 --port 4173 &   # proxied to the API
 E2E_NO_WEBSERVER=1 E2E_PORT=4173 npx playwright test
 ```
 
-Three database URLs matter: `VECTORA_TEST_DATABASE_URL` (owner; the pytest database, which must
-start empty), `VECTORA_TEST_RUNTIME_DATABASE_URL` (least-privilege role on the same database)
-and `VECTORA_DEMO_DATABASE_URL` (a second, migrated database for the CLI test and the
-end-to-end suite). Integration tests skip when their URL is absent; CI provides all three.
+Four database URLs matter: `VECTORA_DATABASE_URL` (the application's own database; the readiness
+contract test requires it to be reachable), `VECTORA_TEST_DATABASE_URL` (owner; the pytest
+database, which must start empty), `VECTORA_TEST_RUNTIME_DATABASE_URL` (least-privilege role on
+the same database) and `VECTORA_DEMO_DATABASE_URL` (a second, migrated database for the CLI test
+and the end-to-end suite). Integration tests skip when their URL is absent; CI provides all
+four.
 
 ## Evidence recorded before publication (2026-12-31; re-run after the account and wording corrections)
 
