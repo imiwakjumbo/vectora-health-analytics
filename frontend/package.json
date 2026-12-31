@@ -2,7 +2,7 @@
   "name": "vectora-frontend",
   "private": true,
   "version": "0.1.0",
-  "description": "VECTORA - UK-first public-health analytics frontend (React + TypeScript + Vite)",
+  "description": "VECTORA - UK public-health analytics frontend (React + TypeScript + Vite)",
   "type": "module",
   "license": "MIT",
   "engines": {

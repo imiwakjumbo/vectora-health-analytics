@@ -11,7 +11,7 @@ Edition mid-2022-england-wales version 3 covers 2011-2023 for England and Wales
 Scotland and Northern Ireland are *not* in this edition (their estimates are produced
 by NRS and NISRA) - recorded as a coverage limitation, never imputed.
 
-Methodological rule (owner brief): population is used only as demographic context
+Methodological rule (specification): population is used only as demographic context
 (counts, age structure). It is never substituted for a source indicator's own
 denominator (e.g. live births, standard population).
 """

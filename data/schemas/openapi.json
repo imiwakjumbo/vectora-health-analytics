@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "VECTORA API",
-    "description": "UK-first public-health analytics: England local-authority indicators (OHID Fingertips), ONS demographic context, Scotland/Wales coverage, World Bank international benchmarks, coverage/missingness, exploratory associations and strictly gated forecasts. Research and portfolio use only; not clinical advice; correlation is not causation.",
+    "description": "UK public-health analytics: England local-authority indicators (OHID Fingertips), ONS demographic context, Scotland/Wales coverage, World Bank international benchmarks, coverage/missingness, exploratory associations and strictly gated forecasts. Research and portfolio use only; not clinical advice; correlation is not causation.",
     "license": {
       "name": "MIT (code); data under respective source licences (OGL v3 / CC BY 4.0)"
     },

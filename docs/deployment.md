@@ -90,9 +90,10 @@ runs on the initial push.
 
 ## Publishing to GitHub
 
-The repository is prepared for a public release at `mimijumbo/vectora-health-analytics`
-(default branch `main`). `scripts/publish.sh` performs the publication once a token that
-authenticates as that owner is available:
+The public repository is `imiwakjumbo/vectora-health-analytics` (default branch `main`).
+`scripts/publish.sh` creates it when it does not exist and pushes `main` with a token that
+authenticates as that owner (`GITHUB_OWNER` defaults to `imiwakjumbo`); it never force-pushes
+and refuses when the remote holds history that is not part of this repository:
 
 ```bash
 GITHUB_TOKEN=<token with repo scope for the owner> scripts/publish.sh            # creates (if missing) and pushes

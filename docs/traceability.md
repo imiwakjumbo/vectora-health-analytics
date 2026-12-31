@@ -1,6 +1,6 @@
 # Traceability
 
-Every requirement in the Stage A dossier (v1.0, requirement table `REQ-01` to `REQ-12`, test
+Every requirement in the Stage A requirements specification (v1.0, requirement table `REQ-01` to `REQ-12`, test
 plan `T-001` to `T-014`, analytics acceptance tests `A04-AT01` to `A04-AT07`, forecasting
 principles `P01` to `P08`, experience requirements `UX-01` to `UX-09`) is listed below with
 where it is implemented, which test proves it, and an honest status. "Partial" and "open" items
@@ -11,7 +11,7 @@ with a stated limitation), **open** (needs a decision or an action outside this 
 
 ## Functional requirements (REQ)
 
-| Id | Requirement (dossier) | Implementation | Proof | Status |
+| Id | Requirement (specification) | Implementation | Proof | Status |
 | --- | --- | --- | --- | --- |
 | REQ-01 | Each published observation links to a source, indicator definition, dimensions, snapshot | `observation.snapshot_id`, `indicator_version` foreign keys, dimension columns; snapshot references in analyses and exports | `test_schema_objects_exist`, exports contract test (`snapshot_id`, `source_raw_sha256` columns) | met |
 | REQ-02 | Adapters handle pagination, retries, schema drift, raw snapshot retention and idempotent loading | `request_raw` (bounded retries, content-type checks), chunked World Bank requests, immutable `source_snapshot`, natural-key upserts | `test_pipeline_loads_and_replay_is_idempotent`, `test_adapters_parse.py` | met |
@@ -32,7 +32,7 @@ against the deployed build). The workflow itself runs for the first time on the 
 
 ## Test plan (T)
 
-| Id | Requirement (dossier) | Proof | Status |
+| Id | Requirement (specification) | Proof | Status |
 | --- | --- | --- | --- |
 | T-001 | Raw source snapshot provenance/hash is reproducible | raw sha256 stored per capture and per run, equal on replay; `ReplayClient` serves stored bytes | met |
 | T-002 | Duplicate or malformed observations are rejected with reasons | `duplicate_key` quarantine with counts and reasons in the run record; unknown geographies quarantined | met |
@@ -51,7 +51,7 @@ against the deployed build). The workflow itself runs for the first time on the 
 
 ## Analytics acceptance tests (A04-AT)
 
-| Id | Requirement (dossier) | Proof | Status |
+| Id | Requirement (specification) | Proof | Status |
 | --- | --- | --- | --- |
 | A04-AT01 | Known-answer fixture reproduces mean, median, SD and quantiles to declared tolerances | `test_methods.py` | met |
 | A04-AT02 | Mismatched units, definitions or dimensions block comparisons with machine-readable reasons | gate result and 409 `details.reasons` | met |
@@ -63,7 +63,7 @@ against the deployed build). The workflow itself runs for the first time on the 
 
 ## Forecasting principles (P)
 
-| Id | Principle (dossier) | Implementation |
+| Id | Principle (specification) | Implementation |
 | --- | --- | --- |
 | P01 | Horizon fixed before modelling: one year | `horizon = 1`; nothing longer claimed |
 | P02 | Naive baseline; drift only with adequate training support | naive (LOCF) vs drift; `min_train = 6` |
@@ -76,7 +76,7 @@ against the deployed build). The workflow itself runs for the first time on the 
 
 ## Experience requirements (UX)
 
-| Id | Requirement (dossier) | Proof | Status |
+| Id | Requirement (specification) | Proof | Status |
 | --- | --- | --- | --- |
 | UX-01 | Each chart exposes indicator, unit, source, geography, year coverage and snapshot version | indicator, geography, year coverage and unit are in each chart summary; source and snapshot version are next to the chart on the indicator card and in the data catalogue | partial |
 | UX-02 | Incompatible comparisons are prevented with explanatory messages | 409 with reasons rendered as the error state | met |
@@ -94,7 +94,6 @@ against the deployed build). The workflow itself runs for the first time on the 
   public statistics; no raw extract is published), safety (non-clinical statement everywhere) and
   operational readiness (CI must run green on GitHub after the first push; the container image has
   not been built in this environment).
-- **Publication target**: the instruction names the GitHub account `mimijumbo` and the repository
-  `vectora-health-analytics`. The credential available in this environment authenticates as a
-  different account; nothing was pushed. Publication happens once the owner confirms which
-  account to use (see the engineering report).
+- **Publication target**: the GitHub account is `imiwakjumbo` (confirmed by the owner on
+  2026-12-31; it supersedes the account named earlier) and the repository is
+  `vectora-health-analytics`. The publication state is recorded in the engineering report.

@@ -73,8 +73,8 @@ export function AboutPage() {
       <div className="page-head">
         <h1>About VECTORA</h1>
         <p>
-          Engineering Intelligence from Health Data: a UK-first public-health analytics application
-          built for reproducibility, provenance and honest statistics.
+          Engineering Intelligence from Health Data: a UK public-health analytics application built
+          for reproducibility, provenance and honest statistics.
         </p>
       </div>
       <div className="grid-2 equal section">

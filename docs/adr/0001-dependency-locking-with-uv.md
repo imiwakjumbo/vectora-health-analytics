@@ -1,7 +1,7 @@
 # ADR 0001: Python environment and lockfiles produced with uv
 
 - Status: accepted (2026-12-30)
-- Context: the brief requires reproducible lockfiles. Python 3.12, FastAPI/Pydantic and
+- Context: the specification requires reproducible lockfiles. Python 3.12, FastAPI/Pydantic and
   SQLAlchemy were mandated. The lockfile must be consumable by plain `pip` in CI and in the
   container image, where uv is not guaranteed to be present.
 - Decision: virtual environments are created with `uv venv` and installed with

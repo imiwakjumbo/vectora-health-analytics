@@ -18,7 +18,7 @@ export function Footer() {
             />
           </Link>
           <p>
-            {BRAND.tagline}. UK-first public-health analytics: England local-authority depth (OHID
+            {BRAND.tagline}. UK public-health analytics: England local-authority depth (OHID
             Fingertips), source-aware Wales and Scotland coverage, and international context that is
             never mixed with UK local series.
           </p>

@@ -23,7 +23,7 @@ from vectora.config import get_settings
 from vectora.enums import ObservationStatus, RetrievalStatus
 
 ADAPTER_USER_AGENT = (
-    "vectora-health-analytics/0.1 (open-data research; https://github.com/mimijumbo/vectora-health-analytics)"
+    "vectora-health-analytics/0.1 (open-data research; https://github.com/imiwakjumbo/vectora-health-analytics)"
 )
 
 

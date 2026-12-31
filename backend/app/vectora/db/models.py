@@ -1,6 +1,6 @@
 """ORM models (SQLAlchemy 2.x declarative).
 
-Design rules (A05/A08 + owner brief):
+Design rules (specification A05/A08):
   * Stable integration keys are GSS/ISO codes, never free-text names.
   * Missing is NULL; a true zero is 0. The database enforces that a NULL value
     carries a non-'observed' status and vice versa.

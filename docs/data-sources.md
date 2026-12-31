@@ -1,10 +1,11 @@
 # Data sources, coverage and licences
 
 All figures below are from the ingestion run of 2026-12-30 recorded in the development
-database (`vectora status`); re-running `vectora ingest` refreshes them and keeps every earlier
-capture as evidence. Raw extracts live outside git in `data/raw/` (~193 MB) and are **not
-published**: the brief's gate D3 forbids publishing raw extracts without clearance, and they
-remain reproducible from the publisher APIs through the recorded adapters and capture hashes.
+database (`vectora status`); the run was repeated on 2026-12-31 with identical row counts and
+content hashes. Re-running `vectora ingest` refreshes them and keeps every earlier capture as
+evidence. Raw extracts live outside git in `data/raw/` (~193 MB) and are **not published**:
+release gate D3 of the specification forbids publishing raw extracts without clearance, and
+they remain reproducible from the publisher APIs through the recorded adapters and capture hashes.
 
 ## Sources
 

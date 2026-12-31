@@ -1,7 +1,7 @@
 """Copy the three approved VECTORA brand assets into the frontend (byte-identical)
 and generate non-destructive technical derivatives.
 
-Rules (per the owner's brief and A06):
+Rules (specification A06):
   * Originals are preserved byte-for-byte under their original filenames.
   * Derivatives only resize/re-encode; nothing is cropped, stretched, recoloured
     or recomposed.

@@ -1,4 +1,4 @@
-"""World Bank Indicators API v2 adapter - the dossier's four-indicator WDI panel.
+"""World Bank Indicators API v2 adapter - the four-indicator WDI benchmark panel of the indicator specification.
 
 Verified live (2026-12-30) against https://api.worldbank.org/v2 (WDI, CC BY 4.0):
   * GET /v2/indicator/{code}?format=json           -> metadata

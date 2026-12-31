@@ -1,7 +1,7 @@
 # ADR 0006: charts as figures with text alternatives; Recharts' built-in accessibility layer off
 
 - Status: accepted (2026-12-31)
-- Context: WCAG 1.1.1 and the brief require that no information be conveyed by colour or
+- Context: WCAG 1.1.1 and the specification require that no information be conveyed by colour or
   position alone. Recharts 3 (the chart library) enables an "accessibility layer" by default.
 - Decision: every chart is a `<figure>` (`ChartFrame`) with a visible title, an accessible
   summary (`role="img"` + `aria-label` naming both axes and the unit), a visible caption, a

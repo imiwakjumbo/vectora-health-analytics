@@ -4,7 +4,7 @@
 
 ![VECTORA - Engineering Intelligence from Health Data](<frontend/public/brand/originals/Vectora_banner-16;9.png>)
 
-**VECTORA** is a UK-first public-health analytics application: England local-authority indicators
+**VECTORA** is a UK public-health analytics application: England local-authority indicators
 with national context for Wales and Scotland, coverage and missingness made explicit, exploratory
 statistics with their methods on display, and forecasts published only when they beat a naive
 baseline on a chronological backtest. Research and portfolio use only. Not clinical advice;
@@ -71,7 +71,7 @@ here (no container runtime was available).
 
 ## Data sources and licences
 
-| Source | Scope | Licence | Rows ingested (run of 2026-12-30) |
+| Source | Scope | Licence | Rows ingested (runs of 2026-12-30 and 2026-12-31, identical) |
 | --- | --- | --- | --- |
 | OHID Fingertips (UK Health Security Agency / Office for Health Improvement & Disparities) | England upper-tier local authorities, 13 PHOF indicators | OGL v3 | 108,607 (1,113 duplicate rows quarantined) |
 | ONS Open Geography Portal | GSS code registers and Code History Database | OGL v3 | 413 geographies (no observations) |

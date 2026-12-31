@@ -81,7 +81,7 @@ def create_app() -> FastAPI:
         title="VECTORA API",
         version=__version__,
         description=(
-            "UK-first public-health analytics: England local-authority indicators (OHID Fingertips), "
+            "UK public-health analytics: England local-authority indicators (OHID Fingertips), "
             "ONS demographic context, Scotland/Wales coverage, World Bank international benchmarks, "
             "coverage/missingness, exploratory associations and strictly gated forecasts. "
             "Research and portfolio use only; not clinical advice; correlation is not causation."

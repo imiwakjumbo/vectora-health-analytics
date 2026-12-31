@@ -27,6 +27,15 @@ First public release candidate. Research and portfolio use only; not clinical ad
 - Synthetic demonstration adapters (`demo-seed`) that run through the real pipeline.
 - Container image, compose stack, GitHub Actions workflow, documentation set, release manifest.
 
+### Changed
+- Repository location: the GitHub account `imiwakjumbo` (confirmed by the owner; supersedes the
+  account named in earlier drafts). The publication script defaults, the adapters' user agent and
+  the documentation follow; `scripts/publish.sh` now also refuses to push over unrelated history.
+- Public-facing text describes the application as "UK public-health analytics" (README, API
+  description and OpenAPI schema, package metadata, footer, About page).
+- Release manifest regenerated from the ingestion run of 2026-12-31, which reproduced the run of
+  2026-12-30 with identical row counts and content hashes.
+
 ### Fixed during this release
 - API errors displayed as a generic code: the frontend client now unwraps the error envelope.
 - Keyboard focus moved on first page load, hiding the skip link from the Tab order.
