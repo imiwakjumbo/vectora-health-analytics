@@ -87,8 +87,10 @@ else
   echo "remote: empty repository; pushing the complete history"
 fi
 
-topics=$(python3 -c 'import json; print(json.dumps(["public-health","health-analytics","health-data","uk-health-data","ohid-fingertips","fastapi","react","typescript","postgresql","statistics","forecasting","accessibility","wcag","open-government-licence"]))')
-api PUT "/repos/$OWNER/$REPO/topics" "$topics" >/dev/null || true
+# the topics endpoint takes an object with a `names` array (a bare array is rejected with 422)
+topics=$(python3 -c 'import json; print(json.dumps({"names": ["public-health","health-analytics","health-data","uk-health-data","ohid-fingertips","fastapi","react","typescript","postgresql","statistics","forecasting","accessibility","wcag","open-government-licence"]}))')
+topics_code=$(api PUT "/repos/$OWNER/$REPO/topics" "$topics" | tail -n 1) || true
+if [[ "$topics_code" != 2* ]]; then echo "warning: topics were not set (HTTP $topics_code)" >&2; fi
 
 git_auth push -u origin main
 echo "published: $remote_url"
